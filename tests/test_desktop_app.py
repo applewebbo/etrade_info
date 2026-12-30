@@ -116,6 +116,10 @@ def test_main_starts_server_and_opens_window(tmp_path, monkeypatch):
     monkeypatch.setattr(desktop_app.webview, "create_window", fake_create_window)
     monkeypatch.setattr(desktop_app.webview, "start", fake_start)
 
+    import updater
+
+    monkeypatch.setattr(updater, "check_for_update", lambda: None)
+
     desktop_app.main()
     assert created == {"title": "Etrade Portfolio", "url": "http://127.0.0.1:8123"}
     assert started == {"called": True, "func": desktop_app.set_macos_dock_icon}

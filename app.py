@@ -51,6 +51,7 @@ app = Django(
                 "context_processors": [
                     "django.template.context_processors.request",
                     "releases.current_version",
+                    "updater.update_status",
                 ]
             },
         }
@@ -1167,6 +1168,69 @@ def releases_view(request):
     from releases import RELEASES
 
     return render(request, "releases.html", {"releases": RELEASES})
+
+
+@app.route("/update/check/")
+def update_check_view(request):
+    from django.http import JsonResponse
+    from django.views.decorators.http import require_POST
+
+    import updater
+
+    @require_POST
+    def _handle(req):
+        info = updater.check_for_update(force=True)
+        if info is None:
+            return JsonResponse(
+                {"ok": False, "error": "Impossibile verificare gli aggiornamenti."}, status=503
+            )
+        return JsonResponse(
+            {
+                "ok": True,
+                "update_available": info.update_available,
+                "latest_version": info.latest_version,
+                "release_url": info.release_url,
+            }
+        )
+
+    return _handle(request)
+
+
+@app.route("/update/apply/")
+def update_apply_view(request):
+    from django.http import JsonResponse
+    from django.views.decorators.http import require_POST
+
+    import updater
+
+    @require_POST
+    def _handle(req):
+        bundle_path = updater.get_app_bundle_path()
+        if bundle_path is None:
+            return JsonResponse(
+                {
+                    "ok": False,
+                    "error": "L'aggiornamento automatico è disponibile solo in Etrade Portfolio.app.",
+                },
+                status=400,
+            )
+
+        info = updater.check_for_update(force=True)
+        if info is None or not info.update_available or not info.download_url:
+            return JsonResponse(
+                {"ok": False, "error": "Nessun aggiornamento disponibile per macOS."},
+                status=400,
+            )
+
+        try:
+            staged_app = updater.download_and_stage_update(info.download_url)
+            updater.apply_staged_update_and_restart(staged_app, bundle_path)
+        except updater.UpdateError as exc:
+            return JsonResponse({"ok": False, "error": str(exc)}, status=502)
+
+        return JsonResponse({"ok": True, "restarting": True})
+
+    return _handle(request)
 
 
 @app.route("/simulate/lots/")

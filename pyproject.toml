@@ -4,7 +4,8 @@ dev = [
   "pytest-django",
   "pytest-xdist",
   "pytest-cov",
-  "pre-commit"
+  "pre-commit",
+  "time-machine>=3.6.0"
 ]
 
 [project]
