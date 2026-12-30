@@ -12,7 +12,7 @@ class TestDistPackaging:
         instead of every root module, crashing the shipped app at startup."""
         subprocess.run(["just", "dist"], check=True, cwd=ROOT)
 
-        zip_path = ROOT / "dist" / "EtradePortfolio.zip"
+        zip_path = ROOT / "dist" / "EtradePortfolio-macOS.zip"
         with zipfile.ZipFile(zip_path) as zf:
             packaged_names = {Path(n).name for n in zf.namelist()}
 

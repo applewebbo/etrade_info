@@ -205,31 +205,14 @@ release-create tag previous_tag="" notes_file="" draft="false" prerelease="false
         RELEASE_FLAGS+=(--prerelease)
     fi
 
-    gh release create "{{ tag }}" -R {{ github_repo }} "dist/EtradePortfolio.zip" "${RELEASE_FLAGS[@]}"
+    gh release create "{{ tag }}" -R {{ github_repo }} "dist/EtradePortfolio-macOS.zip" "${RELEASE_FLAGS[@]}"
 
 
 ##########################################################################
 # Distribution
 ##########################################################################
 
-# Build minimal distribution zip for end users
+# Build macOS Etrade Portfolio.app bundle and EtradePortfolio-macOS.zip
 [group('distribution')]
-dist: tailwind-build
-    #!/usr/bin/env bash
-    set -e
-    ROOT="$(pwd)"
-    rm -rf "dist/Etrade Portfolio" "dist/EtradePortfolio.zip"
-    mkdir -p "dist/Etrade Portfolio"
-    cp start.command uninstall.command \
-       pyproject.toml uv.lock ISTRUZIONI.txt \
-       "dist/Etrade Portfolio/"
-    for f in *.py; do
-        [ "$f" = "conftest.py" ] && continue
-        cp "$f" "dist/Etrade Portfolio/"
-    done
-    cp -r templates static migrations "dist/Etrade Portfolio/"
-    cd "dist"
-    zip -r "EtradePortfolio.zip" "Etrade Portfolio" -x "*/__pycache__/*" -x "*/.DS_Store"
-    rm -rf "Etrade Portfolio"
-    cd "$ROOT"
-    echo "✓ dist/EtradePortfolio.zip pronto per la distribuzione"
+dist *args:
+    bash scripts/build_macos_app.sh {{args}}
