@@ -12,20 +12,20 @@
     <script src="/static/alpine.min.js" defer></script>
   </head>
   <body class="min-h-screen bg-base-200" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>{% csrf_token %}
-    <header class="bg-base-300">
-      <nav class="navbar max-w-7xl mx-auto px-4">
+    <header class="bg-base-100 border-b border-base-300">
+      <nav class="navbar max-w-7xl mx-auto px-4 py-2.5">
         <div class="navbar-start flex-none w-auto">
-          <a href="/" class="flex items-center gap-2 text-lg font-bold">
-            <img src="/static/images/logo.png" alt="" class="size-9 object-contain" aria-hidden="true" />
-            Etrade Portfolio
+          <a href="/" class="brand-title flex items-center gap-3 text-xl font-bold tracking-tight">
+            <img src="/static/images/logo.png" alt="" class="size-9 object-contain shrink-0" aria-hidden="true" />
+            <span>Etrade Portfolio</span>
           </a>
         </div>
         <div class="navbar-end flex-1 w-auto">
           <ul class="menu menu-horizontal menu-sm sm:menu-md gap-1 flex-wrap justify-end">
-            <li><a href="/" {% if request.path == "/" %}aria-current="page"{% endif %} class="aria-current:font-bold">Dashboard</a></li>
-            <li><a href="/simulate/" {% if request.path == "/simulate/" %}aria-current="page"{% endif %} class="aria-current:font-bold">Vendita</a></li>
-            <li><a href="/tasse/" {% if request.path == "/tasse/" %}aria-current="page"{% endif %} class="aria-current:font-bold">Tasse</a></li>
-            <li><a href="/import/" {% if request.path == "/import/" %}aria-current="page"{% endif %} class="aria-current:font-bold">Impostazioni</a></li>
+            <li><a href="/" {% if request.path == "/" %}aria-current="page" class="font-semibold text-primary bg-primary/10"{% else %}class="text-base-content/75"{% endif %}>Dashboard</a></li>
+            <li><a href="/simulate/" {% if request.path == "/simulate/" %}aria-current="page" class="font-semibold text-primary bg-primary/10"{% else %}class="text-base-content/75"{% endif %}>Vendita</a></li>
+            <li><a href="/tasse/" {% if request.path == "/tasse/" %}aria-current="page" class="font-semibold text-primary bg-primary/10"{% else %}class="text-base-content/75"{% endif %}>Tasse</a></li>
+            <li><a href="/import/" {% if request.path == "/import/" %}aria-current="page" class="font-semibold text-primary bg-primary/10"{% else %}class="text-base-content/75"{% endif %}>Impostazioni</a></li>
           </ul>
         </div>
       </nav>

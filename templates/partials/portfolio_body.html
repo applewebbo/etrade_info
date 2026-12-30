@@ -5,37 +5,50 @@
 </div>
 {% else %}
 
-<!-- Riepilogo per tipo -->
-<div class="grid grid-cols-3 gap-2 sm:gap-4 mb-6">
-  <div class="stats bg-base-100 border border-base-300">
-    <div class="stat px-2 py-2 sm:px-6 sm:py-4">
-      <div class="stat-title text-[10px] sm:text-xs truncate">Valore di mercato</div>
-      <div class="stat-value text-base sm:text-2xl md:text-3xl text-indigo-600">€{{ total_value_eur|floatformat:2 }}</div>
-      <div class="stat-desc text-[10px] sm:text-xs truncate">${{ total_value_usd|floatformat:2 }}</div>
+<!-- Riepilogo per tipo (Row 2 del Bento a 6 colonne) -->
+<div class="grid grid-cols-1 md:grid-cols-6 gap-4 mb-8">
+  <div class="md:col-span-2 card bg-base-100 border border-base-300 border-t-3 border-t-primary">
+    <div class="card-body p-5 justify-between gap-2">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-base-content/60">Valore di mercato</span>
+        <span class="badge badge-xs badge-primary badge-soft">Totale</span>
+      </div>
+      <div class="stat-value text-2xl sm:text-3xl font-bold tabular-nums text-primary">€{{ total_value_eur|floatformat:2 }}</div>
+      <div class="text-xs text-base-content/55 tabular-nums">${{ total_value_usd|floatformat:2 }} USD</div>
     </div>
   </div>
-  <div class="stats bg-base-100 border border-base-300">
-    <div class="stat px-2 py-2 sm:px-6 sm:py-4">
-      <div class="stat-title text-[10px] sm:text-xs truncate">ESPP — {{ espp.qty|floatformat:"-3" }} azioni</div>
-      <div class="stat-value text-base sm:text-2xl md:text-3xl text-emerald-600">€{{ espp.value_eur|floatformat:2 }}</div>
-      <div class="stat-desc text-[10px] sm:text-xs truncate">Tasse stimate: €{{ espp.tax_eur|floatformat:2 }}</div>
+  <div class="md:col-span-2 card bg-base-100 border border-base-300 border-t-3 border-t-success">
+    <div class="card-body p-5 justify-between gap-2">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-base-content/60">ESPP</span>
+        <span class="badge badge-xs badge-success badge-outline tabular-nums">{{ espp.qty|floatformat:"-3" }} azioni</span>
+      </div>
+      <div class="stat-value text-2xl sm:text-3xl font-bold tabular-nums">€{{ espp.value_eur|floatformat:2 }}</div>
+      <div class="text-xs text-base-content/55 tabular-nums">Tasse stimate: €{{ espp.tax_eur|floatformat:2 }}</div>
     </div>
   </div>
-  <div class="stats bg-base-100 border border-base-300">
-    <div class="stat px-2 py-2 sm:px-6 sm:py-4">
-      <div class="stat-title text-[10px] sm:text-xs truncate">RSU — {{ rsu.qty|floatformat:"-3" }} azioni</div>
-      <div class="stat-value text-base sm:text-2xl md:text-3xl text-purple-600">€{{ rsu.value_eur|floatformat:2 }}</div>
-      <div class="stat-desc text-[10px] sm:text-xs truncate">Tasse stimate: €{{ rsu.tax_eur|floatformat:2 }}</div>
+  <div class="md:col-span-2 card bg-base-100 border border-base-300 border-t-3 border-t-secondary">
+    <div class="card-body p-5 justify-between gap-2">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-base-content/60">RSU</span>
+        <span class="badge badge-xs badge-secondary badge-outline tabular-nums">{{ rsu.qty|floatformat:"-3" }} azioni</span>
+      </div>
+      <div class="stat-value text-2xl sm:text-3xl font-bold tabular-nums">€{{ rsu.value_eur|floatformat:2 }}</div>
+      <div class="text-xs text-base-content/55 tabular-nums">Tasse stimate: €{{ rsu.tax_eur|floatformat:2 }}</div>
     </div>
   </div>
 </div>
 
-<h2 class="text-2xl font-bold tracking-tight mb-4">Azioni possedute</h2>
+<div class="flex items-center justify-between gap-4 mb-3">
+  <h2 class="text-2xl font-bold tracking-tight">Azioni possedute</h2>
+  <a href="/simulate/" class="btn btn-sm btn-primary">Simula vendita →</a>
+</div>
+
 <!-- Tabella posizioni -->
-<div class="card bg-base-100 border border-base-300 overflow-hidden mb-6">
+<div class="card bg-base-100 border border-base-300 overflow-hidden mb-8">
 <div class="overflow-x-auto">
-<table class="table table-sm">
-  <thead>
+<table class="table table-sm tabular-nums">
+  <thead class="bg-base-200/80 text-base-content/75">
     <tr>
       <th class="text-center">Tipo</th>
       <th class="text-center">Acquisto</th>
@@ -51,14 +64,16 @@
   </thead>
   <tbody>
   {% for row in rows %}
-  <tr class="odd:bg-base-100 even:bg-base-200">
-    <td class="text-center">{{ row.lot.plan_type }}</td>
+  <tr class="odd:bg-base-100 even:bg-base-200/40 hover:bg-base-200/60">
+    <td class="text-center">
+      <span class="badge badge-sm {% if row.lot.plan_type == 'ESPP' %}badge-success{% else %}badge-secondary{% endif %} badge-soft font-semibold">{{ row.lot.plan_type }}</span>
+    </td>
     <td class="text-center">{{ row.lot.date_acquired|date:"d/m/y" }}</td>
     <td class="text-center hidden md:table-cell">{{ row.lot.grant_date|date:"d/m/y"|default:"—" }}</td>
     <td class="text-right">{{ row.lot.sellable_qty|floatformat:"-3" }}</td>
     <td class="text-right hidden md:table-cell">${{ row.lot.cost_basis|floatformat:4 }}</td>
-    <td class="text-right">€{{ row.value_eur|floatformat:2 }}</td>
-    <td class="text-right {% if row.gain_usd >= 0 %}text-success{% else %}text-error{% endif %}">
+    <td class="text-right font-semibold">€{{ row.value_eur|floatformat:2 }}</td>
+    <td class="text-right font-semibold {% if row.gain_usd >= 0 %}text-success{% else %}text-error{% endif %}">
       €{{ row.gain_eur|floatformat:2 }}</td>
     <td class="text-right hidden md:table-cell {% if row.gain_pct >= 0 %}text-success{% else %}text-error{% endif %}">
       {{ row.gain_pct|floatformat:1 }}%</td>
@@ -67,9 +82,9 @@
       {% if row.lot.plan_type == "RSU" %}
         <span class="text-base-content/40">n/d</span>
       {% elif row.lot.period_label == "Long Term" %}
-        <span class="badge badge-success font-semibold">+3y</span>
+        <span class="badge badge-sm badge-success font-semibold">+3y</span>
       {% else %}
-        <span class="badge badge-warning font-semibold">-3y</span>
+        <span class="badge badge-sm badge-warning font-semibold">-3y</span>
       {% endif %}
     </td>
   </tr>
@@ -78,7 +93,5 @@
 </table>
 </div>
 </div>
-
-<p class="text-center py-4"><a href="/simulate/" class="btn btn-primary">Vai al simulatore vendita →</a></p>
 
 {% endif %}{# prices_unavailable #}

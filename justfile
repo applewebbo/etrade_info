@@ -29,6 +29,8 @@ update-assets: tailwind-build
     curl -fsSL https://cdn.jsdelivr.net/npm/@fontsource/inter@5/files/inter-latin-400-normal.woff2 -o static/fonts/inter-400.woff2
     curl -fsSL https://cdn.jsdelivr.net/npm/@fontsource/inter@5/files/inter-latin-600-normal.woff2 -o static/fonts/inter-600.woff2
     curl -fsSL https://cdn.jsdelivr.net/npm/@fontsource/inter@5/files/inter-latin-700-normal.woff2 -o static/fonts/inter-700.woff2
+    curl -fsSL https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5/files/plus-jakarta-sans-latin-600-normal.woff2 -o static/fonts/plus-jakarta-sans-600.woff2
+    curl -fsSL https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5/files/plus-jakarta-sans-latin-700-normal.woff2 -o static/fonts/plus-jakarta-sans-700.woff2
     curl -fsSL https://cdn.jsdelivr.net/npm/@tabler/icons@latest/icons/outline/info-circle.svg -o static/icons/info-circle.svg
     curl -fsSL https://cdn.jsdelivr.net/npm/@tabler/icons@latest/icons/outline/brand-github.svg -o static/icons/brand-github.svg
     curl -fsSL https://cdn.jsdelivr.net/npm/@tabler/icons@latest/icons/outline/tag.svg -o static/icons/tag.svg
