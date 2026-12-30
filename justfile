@@ -32,7 +32,6 @@ update-assets: tailwind-build
     curl -fsSL https://cdn.jsdelivr.net/npm/@tabler/icons@latest/icons/outline/info-circle.svg -o static/icons/info-circle.svg
     curl -fsSL https://cdn.jsdelivr.net/npm/@tabler/icons@latest/icons/outline/brand-github.svg -o static/icons/brand-github.svg
     curl -fsSL https://cdn.jsdelivr.net/npm/@tabler/icons@latest/icons/outline/tag.svg -o static/icons/tag.svg
-    curl -fsSL https://cdn.jsdelivr.net/npm/@tabler/icons@latest/icons/outline/chart-candle.svg -o static/icons/chart-candle.svg
     echo "✓ Librerie statiche (htmx, Alpine.js, Inter, Tabler icons) aggiornate in static/"
 
 # Compile the Tailwind CSS + daisyUI stylesheet
