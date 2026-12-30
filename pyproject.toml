@@ -13,7 +13,9 @@ dependencies = [
   "yfinance",
   "pandas",
   "openpyxl",
-  "django-tailwind-cli"
+  "django-tailwind-cli",
+  "pywebview>=6.2.1",
+  "waitress>=3.0.2"
 ]
 description = "Local equity tax simulator for Italian regime dichiarativo"
 name = "etrade-info"

@@ -64,6 +64,11 @@ fresh: clean install
 @serve port="8000":
     PORT={{port}} dekit mprocs -c mprocs-local.yaml
 
+# Run Etrade Portfolio in a native pywebview desktop window
+[group('development')]
+@desktop:
+    uv run python desktop_app.py
+
 # Run database migrations
 [group('development')]
 @migrate:
