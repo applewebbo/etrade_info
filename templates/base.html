@@ -84,6 +84,43 @@
       </div>
     </div>
     {% endif %}
+    {% if whats_new_release %}
+    <div
+      id="whats-new-banner"
+      class="border-b border-info/30 bg-info/10"
+      x-data="{ open: true }"
+      x-show="open"
+    >
+      <div class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-3 text-sm sm:flex-row sm:items-start sm:justify-between">
+        <div class="space-y-1">
+          <div class="font-semibold text-base-content">
+            Novità della versione {{ whats_new_release.version }}
+          </div>
+          <ul class="list-disc pl-5 space-y-0.5 text-base-content/80">
+            {% for note in whats_new_release.notes %}
+            <li>{{ note }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        <div class="flex shrink-0 items-center gap-2 sm:pt-0.5">
+          <a href="/novita/" class="btn btn-xs btn-ghost">Tutte le novità</a>
+          <button
+            type="button"
+            class="btn btn-xs btn-info"
+            @click="
+              open = false;
+              fetch('/update/whats-new/dismiss/', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+              });
+            "
+          >
+            Chiudi
+          </button>
+        </div>
+      </div>
+    </div>
+    {% endif %}
     <main class="max-w-7xl mx-auto px-4 py-6">{% block content %}{% endblock %}</main>
     <footer class="border-t border-base-300 max-w-7xl mx-auto px-4 py-4 flex items-center justify-between text-sm text-base-content/70">
       <span>© {% now "Y" %} Etrade Portfolio</span>

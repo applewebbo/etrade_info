@@ -105,11 +105,38 @@ def get_cached_update_info(
     )
 
 
+def get_whats_new_release(*, data_dir: Path | None = None) -> dict | None:
+    """Return the latest RELEASES entry if the user has not dismissed this version yet."""
+    if not RELEASES:
+        return None
+    latest = RELEASES[0]
+    current = latest["version"]
+    target_dir = data_dir or get_data_dir()
+    seen_file = target_dir / "last_seen_version"
+    if not seen_file.is_file():
+        return latest
+
+    seen = seen_file.read_text(encoding="utf-8").strip()
+    seen_parts = parse_version(seen)
+    current_parts = parse_version(current)
+    if seen_parts and current_parts:
+        return latest if current_parts > seen_parts else None
+    return latest if seen != current else None
+
+
+def dismiss_whats_new(*, data_dir: Path | None = None) -> None:
+    """Persist the current version as seen so the post-update banner stays hidden."""
+    target_dir = data_dir or get_data_dir()
+    target_dir.mkdir(parents=True, exist_ok=True)
+    (target_dir / "last_seen_version").write_text(get_current_version(), encoding="utf-8")
+
+
 def update_status(request: HttpRequest) -> dict:
-    """Context processor: expose cached update status and bundle capability to templates."""
+    """Context processor: expose cached update status, bundle capability, and what's new."""
     return {
         "update_info": get_cached_update_info(),
         "can_auto_update": get_app_bundle_path() is not None,
+        "whats_new_release": get_whats_new_release(),
     }
 
 

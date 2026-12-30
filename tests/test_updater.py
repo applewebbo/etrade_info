@@ -1,3 +1,4 @@
+import html
 import json
 import subprocess
 import threading
@@ -358,3 +359,44 @@ def test_update_check_and_apply_views_all_branches(tmp_path, monkeypatch):
     resp_apply_ok = client.post("/update/apply/")
     assert resp_apply_ok.status_code == 200
     assert resp_apply_ok.json()["restarting"] is True
+
+
+@pytest.mark.django_db
+def test_whats_new_banner_and_dismiss(tmp_path, monkeypatch):
+    from releases import RELEASES
+
+    monkeypatch.setenv("ETRADE_DATA_DIR", str(tmp_path))
+    current = RELEASES[0]["version"]
+
+    # Fresh or upgraded install without last_seen_version shows latest release notes
+    assert updater.get_whats_new_release() == RELEASES[0]
+
+    # Older seen version also shows latest release notes
+    seen_file = tmp_path / "last_seen_version"
+    seen_file.write_text("2026.1\n", encoding="utf-8")
+    assert updater.get_whats_new_release() == RELEASES[0]
+
+    client = Client()
+    resp = client.get("/novita/")
+    assert resp.status_code == 200
+    body = resp.content.decode("utf-8")
+    assert 'id="whats-new-banner"' in body
+    assert f"Novità della versione {current}" in body
+    assert html.escape(RELEASES[0]["notes"][0]) in body
+
+    # Dismissing persists current version and hides banner
+    dismiss_resp = client.post("/update/whats-new/dismiss/")
+    assert dismiss_resp.status_code == 200
+    assert dismiss_resp.json() == {"ok": True}
+    assert seen_file.read_text(encoding="utf-8").strip() == current
+    assert updater.get_whats_new_release() is None
+
+    resp_after = client.get("/novita/")
+    assert 'id="whats-new-banner"' not in resp_after.content.decode("utf-8")
+
+    # Unparseable last_seen_version falls back safely
+    seen_file.write_text("invalid", encoding="utf-8")
+    assert updater.get_whats_new_release() == RELEASES[0]
+
+    monkeypatch.setattr(updater, "RELEASES", [])
+    assert updater.get_whats_new_release() is None

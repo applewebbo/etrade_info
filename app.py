@@ -1233,6 +1233,21 @@ def update_apply_view(request):
     return _handle(request)
 
 
+@app.route("/update/whats-new/dismiss/")
+def whats_new_dismiss_view(request):
+    from django.http import JsonResponse
+    from django.views.decorators.http import require_POST
+
+    import updater
+
+    @require_POST
+    def _handle(req):
+        updater.dismiss_whats_new()
+        return JsonResponse({"ok": True})
+
+    return _handle(request)
+
+
 @app.route("/simulate/lots/")
 def simulate_lots(request):
     from django.shortcuts import render
