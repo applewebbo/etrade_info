@@ -5,33 +5,33 @@
 </div>
 {% else %}
 
-<!-- Riepilogo per tipo (Row 2 del Bento a 6 colonne) -->
-<div class="grid grid-cols-1 md:grid-cols-6 gap-4 mb-8">
-  <div class="md:col-span-2 card bg-base-100 border border-base-300 border-t-3 border-t-primary">
+<!-- Riepilogo per tipo (Row 2 del Bento a 3 colonne) -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+  <div class="card bg-base-100 border border-base-300 border-t-3 border-t-primary">
     <div class="card-body p-5 justify-between gap-2">
       <div class="flex items-center justify-between">
         <span class="text-xs font-semibold uppercase tracking-wider text-base-content/60">Valore di mercato</span>
-        <span class="badge badge-xs badge-primary badge-soft">Totale</span>
+        <span class="badge badge-xs badge-primary badge-soft font-semibold">TOTALE</span>
       </div>
       <div class="stat-value text-2xl sm:text-3xl font-bold tabular-nums text-primary">€{{ total_value_eur|floatformat:2 }}</div>
       <div class="text-xs text-base-content/55 tabular-nums">${{ total_value_usd|floatformat:2 }} USD</div>
     </div>
   </div>
-  <div class="md:col-span-2 card bg-base-100 border border-base-300 border-t-3 border-t-success">
+  <div class="card bg-base-100 border border-base-300 border-t-3 border-t-success">
     <div class="card-body p-5 justify-between gap-2">
       <div class="flex items-center justify-between">
         <span class="text-xs font-semibold uppercase tracking-wider text-base-content/60">ESPP</span>
-        <span class="badge badge-xs badge-success badge-outline tabular-nums">{{ espp.qty|floatformat:"-3" }} azioni</span>
+        <span class="badge badge-xs badge-success badge-soft font-semibold tabular-nums">{{ espp.qty|floatformat:"-3" }}</span>
       </div>
       <div class="stat-value text-2xl sm:text-3xl font-bold tabular-nums">€{{ espp.value_eur|floatformat:2 }}</div>
       <div class="text-xs text-base-content/55 tabular-nums">Tasse stimate: €{{ espp.tax_eur|floatformat:2 }}</div>
     </div>
   </div>
-  <div class="md:col-span-2 card bg-base-100 border border-base-300 border-t-3 border-t-secondary">
+  <div class="card bg-base-100 border border-base-300 border-t-3 border-t-secondary">
     <div class="card-body p-5 justify-between gap-2">
       <div class="flex items-center justify-between">
         <span class="text-xs font-semibold uppercase tracking-wider text-base-content/60">RSU</span>
-        <span class="badge badge-xs badge-secondary badge-outline tabular-nums">{{ rsu.qty|floatformat:"-3" }} azioni</span>
+        <span class="badge badge-xs badge-secondary badge-soft font-semibold tabular-nums">{{ rsu.qty|floatformat:"-3" }}</span>
       </div>
       <div class="stat-value text-2xl sm:text-3xl font-bold tabular-nums">€{{ rsu.value_eur|floatformat:2 }}</div>
       <div class="text-xs text-base-content/55 tabular-nums">Tasse stimate: €{{ rsu.tax_eur|floatformat:2 }}</div>

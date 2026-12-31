@@ -683,6 +683,7 @@ def portfolio_fragment(request):
 @app.route("/prices/")
 def prices_fragment(request):
     """HTMX partial: refreshes the price header every 60s."""
+    from django.db.models import Sum
     from django.shortcuts import render
 
     from prices import get_eur_usd_rate, get_price_direction, get_stock_price_usd, is_price_stale
@@ -691,11 +692,22 @@ def prices_fragment(request):
     eur_usd = get_eur_usd_rate()
     prices_stale = is_price_stale("AAPL") or is_price_stale("EURUSD=X")
     prices_unavailable = price_usd is None or eur_usd is None
+
+    qty_by_plan = {
+        row["plan_type"]: row["qty"] or Decimal("0")
+        for row in Lot.objects.values("plan_type").annotate(qty=Sum("sellable_qty"))
+    }
+    espp_qty = qty_by_plan.get(Lot.ESPP, Decimal("0"))
+    rsu_qty = qty_by_plan.get(Lot.RSU, Decimal("0"))
+
     ctx = {
         "prices_stale": prices_stale,
         "prices_unavailable": prices_unavailable,
         "price_direction": get_price_direction("AAPL"),
         "last_updated": timezone.localtime().strftime("%H:%M:%S"),
+        "espp_qty": espp_qty,
+        "rsu_qty": rsu_qty,
+        "total_qty": espp_qty + rsu_qty,
     }
     if not prices_unavailable:
         ctx.update({"price_usd": price_usd, "price_eur": price_usd / eur_usd, "eur_usd": eur_usd})

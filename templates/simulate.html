@@ -19,9 +19,12 @@
 
   <!-- Colonna destra: prezzo + risultato -->
   <div>
-    <div class="card bg-base-100 border border-base-300">
-      <div class="card-body">
-      <h3 class="card-title">Simulazione</h3>
+    <div class="card bg-base-100 border border-base-300 border-t-3 border-t-primary overflow-hidden">
+      <div class="px-5 py-3.5 bg-base-200/60 border-b border-base-300 flex items-center justify-between">
+        <h3 class="font-bold text-base">Simulazione</h3>
+        <span class="badge badge-xs badge-primary badge-soft font-semibold">STIMA</span>
+      </div>
+      <div class="card-body p-5 gap-4">
 
       {% if prices_unavailable %}
       <div role="alert" class="alert alert-error alert-soft"><span>Prezzi non disponibili — nessuna connessione al servizio di quotazioni.</span></div>
@@ -30,29 +33,29 @@
       {% endif %}
 
       <fieldset class="fieldset min-w-0">
-        <legend class="fieldset-legend">Data vendita</legend>
+        <legend class="fieldset-legend text-xs font-medium text-base-content/70">Data vendita</legend>
         <input type="date" name="sale_date" value="{{ sale_date|date:'Y-m-d' }}"
                oninput="document.getElementById('sim-form').dispatchEvent(new Event('change'))"
-               form="sim-form" class="input input-sm w-44 min-w-0" />
+               form="sim-form" class="input input-sm w-44 min-w-0 tabular-nums" />
         <p class="text-xs text-base-content/60 whitespace-normal">Per date passate il cambio EUR/USD viene recuperato da Banca d'Italia.</p>
       </fieldset>
 
       <fieldset class="fieldset min-w-0">
-        <legend class="fieldset-legend">Prezzo vendita (USD)</legend>
+        <legend class="fieldset-legend text-xs font-medium text-base-content/70">Prezzo vendita (USD)</legend>
         <input type="number" name="sale_price" step="any" min="0"
                value="{{ price_usd|floatformat:'2u' }}"
                placeholder="{% if prices_unavailable %}Prezzo non disponibile{% else %}Prezzo vendita USD{% endif %}"
                oninput="document.getElementById('sale-price-hidden').value=this.value; document.getElementById('sim-form').dispatchEvent(new Event('change'))"
-               form="sim-form" class="input input-sm w-28 min-w-0" />
+               form="sim-form" class="input input-sm w-32 min-w-0 tabular-nums" />
         {% if not prices_unavailable %}
-        <p class="text-xs text-base-content/60 whitespace-normal">AAPL live: ${{ price_usd|floatformat:2 }} (€{{ price_eur|floatformat:2 }}) · EUR/USD {{ eur_usd|floatformat:4 }}</p>
+        <p class="text-xs text-base-content/60 whitespace-normal tabular-nums">AAPL live: ${{ price_usd|floatformat:2 }} (€{{ price_eur|floatformat:2 }}) · EUR/USD {{ eur_usd|floatformat:4 }}</p>
         {% endif %}
       </fieldset>
 
-      <div class="relative mt-2">
+      <div class="relative pt-2 border-t border-base-300">
         <span id="sim-spinner" class="loading loading-spinner htmx-indicator absolute right-2 top-2"></span>
         <div id="sim-result">
-          <p class="text-base-content/60">Inserisci le quantità da vendere per vedere il calcolo.</p>
+          <p class="text-sm text-base-content/60">Inserisci le quantità da vendere per vedere il calcolo.</p>
         </div>
       </div>
       </div>

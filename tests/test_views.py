@@ -1515,3 +1515,40 @@ class TestReleasesData:
 
         dates = [entry["date"] for entry in RELEASES]
         assert dates == sorted(dates, reverse=True)
+
+
+@pytest.mark.django_db
+def test_prices_fragment_shows_share_counts_by_plan(client, monkeypatch):
+    from app import Lot
+
+    Lot.objects.create(
+        symbol="AAPL",
+        plan_type=Lot.ESPP,
+        date_acquired=date(2024, 1, 31),
+        sellable_qty=Decimal("12.500"),
+        cost_basis=Decimal("150.00"),
+        tax_status=Lot.SHORT_TERM,
+    )
+    Lot.objects.create(
+        symbol="AAPL",
+        plan_type=Lot.RSU,
+        date_acquired=date(2024, 10, 15),
+        sellable_qty=Decimal("7.500"),
+        cost_basis=Decimal("180.00"),
+        tax_status=Lot.SHORT_TERM,
+    )
+
+    monkeypatch.setattr("prices.get_stock_price_usd", lambda: Decimal("200.00"))
+    monkeypatch.setattr("prices.get_eur_usd_rate", lambda: Decimal("1.1000"))
+    monkeypatch.setattr("prices.is_price_stale", lambda _s: False)
+    monkeypatch.setattr("prices.get_price_direction", lambda _s: "up")
+
+    resp = client.get("/prices/")
+    assert resp.status_code == 200
+    body = resp.content.decode()
+    assert "Azioni possedute" in body
+    assert "20" in body
+    assert "ESPP" in body
+    assert "12,5" in body
+    assert "RSU" in body
+    assert "7,5" in body

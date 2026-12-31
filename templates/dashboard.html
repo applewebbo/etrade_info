@@ -37,11 +37,14 @@
 
 <!-- Price header — caricato via HTMX, poi aggiornato ogni 60s -->
 <div hx-get="/prices/" hx-trigger="load, every 60s" hx-swap="outerHTML">
-  <div class="grid grid-cols-1 md:grid-cols-6 gap-4 mb-4">
-    <div class="md:col-span-3 kpi-card card bg-base-100 border border-base-300 px-5 py-4 min-h-24 items-center justify-center">
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+    <div class="kpi-card card bg-base-100 border border-base-300 px-5 py-4 min-h-24 items-center justify-center">
       <span class="loading loading-dots loading-sm"></span>
     </div>
-    <div class="md:col-span-3 kpi-card card bg-base-100 border border-base-300 px-5 py-4 min-h-24 items-center justify-center">
+    <div class="kpi-card card bg-base-100 border border-base-300 px-5 py-4 min-h-24 items-center justify-center">
+      <span class="loading loading-dots loading-sm"></span>
+    </div>
+    <div class="kpi-card card bg-base-100 border border-base-300 px-5 py-4 min-h-24 items-center justify-center">
       <span class="loading loading-dots loading-sm"></span>
     </div>
   </div>
@@ -50,14 +53,14 @@
 <!-- Corpo portfolio (KPI + tabella) — caricato via HTMX per non bloccare il
      primo paint sul fetch live dei prezzi (yfinance, ~1-2s a tentativo). -->
 <div hx-get="/portfolio/" hx-trigger="load" hx-swap="outerHTML">
-  <div class="grid grid-cols-1 md:grid-cols-6 gap-4 mb-8">
-    <div class="md:col-span-2 kpi-card card bg-base-100 border border-base-300 px-5 py-4 items-center justify-center min-h-28">
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+    <div class="kpi-card card bg-base-100 border border-base-300 px-5 py-4 items-center justify-center min-h-28">
       <span class="loading loading-dots loading-sm"></span>
     </div>
-    <div class="md:col-span-2 kpi-card card bg-base-100 border border-base-300 px-5 py-4 items-center justify-center min-h-28">
+    <div class="kpi-card card bg-base-100 border border-base-300 px-5 py-4 items-center justify-center min-h-28">
       <span class="loading loading-dots loading-sm"></span>
     </div>
-    <div class="md:col-span-2 kpi-card card bg-base-100 border border-base-300 px-5 py-4 items-center justify-center min-h-28">
+    <div class="kpi-card card bg-base-100 border border-base-300 px-5 py-4 items-center justify-center min-h-28">
       <span class="loading loading-dots loading-sm"></span>
     </div>
   </div>
@@ -83,30 +86,34 @@
 {% if sales %}
 <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
 {% for sale in sales %}
-<div class="card bg-base-100 border border-base-300" x-data="{ open: false }">
-  <div class="card-body">
-  <div class="flex items-center justify-between mb-2">
-    <span><strong>{{ sale.sale_date|date:"d/m/Y" }}</strong> — ${{ sale.sale_price_usd|floatformat:2 }}/azione</span>
-    <button type="button" class="badge badge-neutral rounded-full gap-1" @click="open = true" aria-label="Mostra posizioni vendute">
+<div class="card relative overflow-hidden bg-base-100 border border-base-300" x-data="{ open: false, hovered: false }" @mouseleave="hovered = false">
+  <div class="card-body p-4 gap-2">
+  <div class="flex items-center justify-between gap-2">
+    <span class="text-sm tabular-nums"><strong>{{ sale.sale_date|date:"d/m/Y" }}</strong> — ${{ sale.sale_price_usd|floatformat:2 }}/az.</span>
+    <button type="button" class="badge badge-sm badge-neutral badge-soft rounded-full gap-1 cursor-pointer" @click="open = true" aria-label="Mostra posizioni vendute">
       {{ sale.lots.count }} {% if sale.lots.count == 1 %}azione{% else %}azioni{% endif %}
-      <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"></path><path d="M12 9h.01"></path><path d="M11 12h1v4h1"></path></svg>
+      <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"></path><path d="M12 9h.01"></path><path d="M11 12h1v4h1"></path></svg>
     </button>
   </div>
-  <table class="table">
-    <tr class="odd:bg-base-100 even:bg-base-200">
-      <th>Ricavo lordo</th>
-      <td class="text-right">${{ sale.gross_proceeds_usd|floatformat:2 }}</td>
-      <td class="text-right">€{{ sale.gross_proceeds_eur|floatformat:2 }}</td>
-    </tr>
-    <tr class="odd:bg-base-100 even:bg-base-200">
-      <th>Tasse stimate (26%)</th>
-      <td class="text-right"><strong>${{ sale.tax_usd|floatformat:2 }}</strong></td>
-      <td class="text-right"><strong>€{{ sale.tax_eur|floatformat:2 }}</strong></td>
-    </tr>
-  </table>
+  <div @mouseenter="hovered = true">
+    <table class="table table-sm tabular-nums">
+      <tr class="odd:bg-base-100 even:bg-base-200/50">
+        <th>Ricavo lordo</th>
+        <td class="text-right">${{ sale.gross_proceeds_usd|floatformat:2 }}</td>
+        <td class="text-right">€{{ sale.gross_proceeds_eur|floatformat:2 }}</td>
+      </tr>
+      <tr class="odd:bg-base-100 even:bg-base-200/50">
+        <th>Tasse stimate</th>
+        <td class="text-right"><strong>${{ sale.tax_usd|floatformat:2 }}</strong></td>
+        <td class="text-right"><strong>€{{ sale.tax_eur|floatformat:2 }}</strong></td>
+      </tr>
+    </table>
+  </div>
+  </div>
   {% if sale.sale_date.year == current_year %}
-  <div class="flex justify-end mt-2">
-    <button type="button" class="btn btn-error btn-outline btn-xs"
+  <div :class="hovered ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'"
+       class="transition-opacity duration-150 absolute inset-x-0 bottom-0 backdrop-blur-xs">
+    <button type="button" class="btn btn-error btn-soft w-full rounded-none border-0"
             hx-post="/sell/delete/{{ sale.pk }}/"
             {% if sale.order_number %}
             hx-confirm="Eliminare questa vendita importata da Gains &amp; Losses? Le posizioni verranno ripristinate nel portfolio. Se hai già reimportato il file Sellable dopo questa vendita, verifica le quantità risultanti: potrebbero risultare duplicate."
@@ -117,7 +124,6 @@
     </button>
   </div>
   {% endif %}
-  </div>
 
   <div class="modal" :class="{ 'modal-open': open }" x-show="open" x-cloak @click.self="open = false">
     <div class="modal-box w-11/12 max-w-3xl" @click.stop>

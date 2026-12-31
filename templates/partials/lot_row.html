@@ -17,9 +17,9 @@
       <input x-ref="q" type="text" inputmode="decimal" name="qty_{{ lot.pk }}"
              x-model.number="qty"
              class="input input-sm join-item w-16 text-right" />
-      <button type="button" class="btn btn-sm join-item {% if accent == 'espp' %}btn-primary{% else %}btn-secondary{% endif %}" @click="set(Math.max(qty-1,0))">-1</button>
-      <button type="button" class="btn btn-sm join-item {% if accent == 'espp' %}btn-primary{% else %}btn-secondary{% endif %}" @click="set(Math.min(qty+1,max))">+1</button>
-      <button type="button" class="btn btn-sm join-item {% if accent == 'espp' %}btn-primary{% else %}btn-secondary{% endif %}" @click="set(max)">Max</button>
+      <button type="button" class="btn btn-sm btn-soft join-item {% if accent == 'espp' %}btn-primary{% else %}btn-secondary{% endif %}" @click="set(Math.max(qty-1,0))">-1</button>
+      <button type="button" class="btn btn-sm btn-soft join-item {% if accent == 'espp' %}btn-primary{% else %}btn-secondary{% endif %}" @click="set(Math.min(qty+1,max))">+1</button>
+      <button type="button" class="btn btn-sm btn-soft join-item {% if accent == 'espp' %}btn-primary{% else %}btn-secondary{% endif %}" @click="set(max)">Max</button>
     </div>
   </td>
 </tr>

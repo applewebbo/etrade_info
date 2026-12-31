@@ -4,7 +4,7 @@
 {% block content %}
 
 <div class="flex items-baseline justify-between flex-wrap gap-4 mb-6">
-  <h2 class="text-2xl font-bold tracking-tight">Tasse {{ year|unlocalize }}</h2>
+  <h1 class="text-3xl font-bold tracking-tight">Tasse {{ year|unlocalize }}</h1>
   {% if available_years|length > 1 %}
   <form method="get" class="flex items-center gap-2">
     <label for="year-select" class="text-sm">Anno di riferimento</label>
@@ -30,8 +30,11 @@
 {% endif %}
 
 <section class="mb-10">
-<h3 class="text-xl font-bold tracking-tight mb-1">IVAFE {{ year|unlocalize }}</h3>
-<p class="text-sm text-base-content/60 mb-4">Imposta sul Valore delle Attività Finanziarie detenute all'Estero — aliquota 2‰ proporzionale ai giorni di detenzione.</p>
+<div class="mb-4">
+  <span class="badge badge-xs badge-secondary badge-soft font-semibold mb-1.5">QUADRO RW · PATRIMONIO ESTERO</span>
+  <h2 class="text-2xl font-bold tracking-tight mb-1">IVAFE {{ year|unlocalize }}</h2>
+  <p class="text-sm text-base-content/60">Imposta sul Valore delle Attività Finanziarie detenute all'Estero — aliquota 2‰ proporzionale ai giorni di detenzione.</p>
+</div>
 
 {% if not has_lots %}
 <div role="alert" class="alert alert-soft">
@@ -46,26 +49,26 @@
 {% else %}
 
 <!-- Tre card principali -->
-<div class="grid grid-cols-3 gap-2 sm:gap-4 mb-6">
-  <div class="stats bg-base-100 border border-base-300">
-    <div class="stat px-2 py-2 sm:px-6 sm:py-4">
-      <div class="stat-title text-[10px] sm:text-xs whitespace-normal">Valore al 2 gennaio {{ year|unlocalize }} <span class="text-base-content/40">(€/$ {{ rate_start|floatformat:4 }})</span></div>
-      <div class="stat-value text-base sm:text-2xl md:text-3xl tabular-nums">€{{ total_value_start_eur|floatformat:2 }}</div>
-      <div class="stat-desc text-[10px] sm:text-xs truncate">AAPL ${{ price_start|floatformat:2 }}</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+  <div class="card bg-base-100 border border-base-300 border-t-3 border-t-info">
+    <div class="card-body p-5 justify-between gap-2">
+      <div class="text-xs font-semibold uppercase tracking-wider text-base-content/60">Valore al 2 gennaio {{ year|unlocalize }} <span class="text-base-content/45">(€/$ {{ rate_start|floatformat:4 }})</span></div>
+      <div class="stat-value text-2xl sm:text-3xl font-bold tabular-nums">€{{ total_value_start_eur|floatformat:2 }}</div>
+      <div class="text-xs text-base-content/55 tabular-nums">AAPL ${{ price_start|floatformat:2 }}</div>
     </div>
   </div>
-  <div class="stats bg-base-100 border border-base-300">
-    <div class="stat px-2 py-2 sm:px-6 sm:py-4">
-      <div class="stat-title text-[10px] sm:text-xs whitespace-normal">{% if is_in_progress_year %}Valore odierno (stima 31/12){% else %}Valore al 31 dicembre {{ year|unlocalize }}{% endif %} <span class="text-base-content/40">(€/$ {{ rate_end|floatformat:4 }})</span></div>
-      <div class="stat-value text-base sm:text-2xl md:text-3xl tabular-nums">€{{ total_value_end_eur|floatformat:2 }}</div>
-      <div class="stat-desc text-[10px] sm:text-xs truncate">AAPL ${{ price_end|floatformat:2 }}</div>
+  <div class="card bg-base-100 border border-base-300 border-t-3 border-t-secondary">
+    <div class="card-body p-5 justify-between gap-2">
+      <div class="text-xs font-semibold uppercase tracking-wider text-base-content/60">{% if is_in_progress_year %}Valore odierno (stima 31/12){% else %}Valore al 31 dicembre {{ year|unlocalize }}{% endif %} <span class="text-base-content/45">(€/$ {{ rate_end|floatformat:4 }})</span></div>
+      <div class="stat-value text-2xl sm:text-3xl font-bold tabular-nums">€{{ total_value_end_eur|floatformat:2 }}</div>
+      <div class="text-xs text-base-content/55 tabular-nums">AAPL ${{ price_end|floatformat:2 }}</div>
     </div>
   </div>
-  <div class="stats bg-base-100 border border-base-300">
-    <div class="stat px-2 py-2 sm:px-6 sm:py-4">
-      <div class="stat-title text-[10px] sm:text-xs truncate">IVAFE stimata {{ year|unlocalize }}</div>
-      <div class="stat-value text-base sm:text-2xl md:text-3xl text-orange-600">€{{ total_ivafe_eur|floatformat:2 }}</div>
-      <div class="stat-desc text-[10px] sm:text-xs truncate">2‰ × valore 31/12 × giorni/365</div>
+  <div class="card bg-base-100 border border-base-300 border-t-3 border-t-primary">
+    <div class="card-body p-5 justify-between gap-2">
+      <div class="text-xs font-semibold uppercase tracking-wider text-base-content/60">IVAFE stimata {{ year|unlocalize }}</div>
+      <div class="stat-value text-2xl sm:text-3xl font-bold tabular-nums text-primary">€{{ total_ivafe_eur|floatformat:2 }}</div>
+      <div class="text-xs text-base-content/55 tabular-nums">2‰ × valore 31/12 × giorni/365</div>
     </div>
   </div>
 </div>
@@ -99,7 +102,7 @@
 </div>
 
 <!-- Guida Quadro RW Modello 730 -->
-<h4 class="text-lg font-bold tracking-tight mb-1">Esempio compilazione Quadro RW — Modello 730/{{ year|add:1|unlocalize }}</h4>
+<h3 class="text-base font-semibold tracking-tight mb-1">Esempio compilazione Quadro RW — Modello 730/{{ year|add:1|unlocalize }}</h3>
 <p class="text-sm text-base-content/60 mb-4">
   Ogni tipologia di detenzione va riportata su una riga del Quadro RW.
   Le azioni detenute per tutto l'anno vengono raggruppate in un'unica riga;
@@ -163,9 +166,12 @@
 {% endif %}
 </section>
 
-<section class="mb-10">
-<h3 class="text-xl font-bold tracking-tight mb-1">Quadro vendite {{ year|unlocalize }} — Plusvalenze (Redditi PF, Quadro RT)</h3>
-<p class="text-sm text-base-content/60 mb-4">Riepilogo delle vendite AAPL registrate per l'anno {{ year|unlocalize }}, con corrispettivi, plusvalenza netta e imposta al 26% già calcolati da ciascuna vendita.</p>
+<section class="mb-10 border-t border-base-300 pt-8">
+<div class="mb-4">
+  <span class="badge badge-xs badge-primary badge-soft font-semibold mb-1.5">QUADRO RT · PLUSVALENZE 26%</span>
+  <h2 class="text-2xl font-bold tracking-tight mb-1">Quadro vendite {{ year|unlocalize }} — Plusvalenze</h2>
+  <p class="text-sm text-base-content/60">Riepilogo delle vendite AAPL registrate per l'anno {{ year|unlocalize }}, con corrispettivi, plusvalenza netta e imposta al 26% già calcolati da ciascuna vendita.</p>
+</div>
 
 {% if not sales_totals %}
 <div role="alert" class="alert alert-soft">
@@ -173,24 +179,24 @@
 </div>
 {% else %}
 
-<div class="grid grid-cols-3 gap-2 sm:gap-4 mb-6">
-  <div class="stats bg-base-100 border border-base-300">
-    <div class="stat px-2 py-2 sm:px-6 sm:py-4">
-      <div class="stat-title text-[10px] sm:text-xs truncate">Corrispettivi totali {{ year|unlocalize }}</div>
-      <div class="stat-value text-base sm:text-2xl md:text-3xl tabular-nums">€{{ sales_totals.gross_proceeds_eur|floatformat:2 }}</div>
-      <div class="stat-desc text-[10px] sm:text-xs truncate">{{ sales|length }} vendit{{ sales|length|pluralize:"a,e" }} · {{ sales_totals.qty|floatformat:"-4" }} azioni</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+  <div class="card bg-base-100 border border-base-300 border-t-3 border-t-info">
+    <div class="card-body p-5 justify-between gap-2">
+      <div class="text-xs font-semibold uppercase tracking-wider text-base-content/60">Corrispettivi totali {{ year|unlocalize }}</div>
+      <div class="stat-value text-2xl sm:text-3xl font-bold tabular-nums">€{{ sales_totals.gross_proceeds_eur|floatformat:2 }}</div>
+      <div class="text-xs text-base-content/55 tabular-nums">{{ sales|length }} vendit{{ sales|length|pluralize:"a,e" }} · {{ sales_totals.qty|floatformat:"-4" }} azioni</div>
     </div>
   </div>
-  <div class="stats bg-base-100 border border-base-300">
-    <div class="stat px-2 py-2 sm:px-6 sm:py-4">
-      <div class="stat-title text-[10px] sm:text-xs truncate">Plusvalenza netta {{ year|unlocalize }}</div>
-      <div class="stat-value text-base sm:text-2xl md:text-3xl tabular-nums">€{{ sales_totals.net_gain_eur|floatformat:2 }}</div>
+  <div class="card bg-base-100 border border-base-300 border-t-3 border-t-success">
+    <div class="card-body p-5 justify-between gap-2">
+      <div class="text-xs font-semibold uppercase tracking-wider text-base-content/60">Plusvalenza netta {{ year|unlocalize }}</div>
+      <div class="stat-value text-2xl sm:text-3xl font-bold tabular-nums text-success">€{{ sales_totals.net_gain_eur|floatformat:2 }}</div>
     </div>
   </div>
-  <div class="stats bg-base-100 border border-base-300">
-    <div class="stat px-2 py-2 sm:px-6 sm:py-4">
-      <div class="stat-title text-[10px] sm:text-xs truncate">Imposta stimata {{ year|unlocalize }} (26%)</div>
-      <div class="stat-value text-base sm:text-2xl md:text-3xl text-orange-600">€{{ sales_totals.tax_eur|floatformat:2 }}</div>
+  <div class="card bg-base-100 border border-base-300 border-t-3 border-t-primary">
+    <div class="card-body p-5 justify-between gap-2">
+      <div class="text-xs font-semibold uppercase tracking-wider text-base-content/60">Imposta stimata {{ year|unlocalize }} (26%)</div>
+      <div class="stat-value text-2xl sm:text-3xl font-bold tabular-nums text-primary">€{{ sales_totals.tax_eur|floatformat:2 }}</div>
     </div>
   </div>
 </div>
@@ -222,7 +228,7 @@
 </div>
 </div>
 
-<h4 class="text-lg font-bold tracking-tight mb-1">Esempio compilazione Quadro RT — Modello Redditi PF/{{ year|add:1|unlocalize }}</h4>
+<h3 class="text-base font-semibold tracking-tight mb-1">Esempio compilazione Quadro RT — Modello Redditi PF/{{ year|add:1|unlocalize }}</h3>
 <p class="text-sm text-base-content/60 mb-4">
   Le azioni AAPL sono una partecipazione <strong>non qualificata</strong>: si compila la Sezione II-A.
   A differenza del Quadro RW (una riga per detenzione), senza rideterminazione/affrancamento del costo

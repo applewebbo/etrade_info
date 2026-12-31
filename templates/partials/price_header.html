@@ -8,14 +8,14 @@
 </div>
 {% endif %}
 {% if not prices_unavailable %}
-<div class="grid grid-cols-1 md:grid-cols-6 gap-4 mb-4">
-  <div class="md:col-span-3 kpi-card card bg-base-100 border border-base-300 border-l-4 border-l-info px-5 py-4">
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+  <div class="kpi-card card bg-base-100 border border-base-300 border-t-3 border-t-info px-5 py-4">
+    <div class="flex items-center justify-between gap-2 mb-1">
+      <span class="text-xs font-semibold uppercase tracking-wider text-base-content/55">AAPL live</span>
+      <span class="badge badge-xs badge-info badge-soft font-semibold">NASDAQ</span>
+    </div>
     <div class="flex items-center justify-between gap-4">
       <div>
-        <div class="flex items-center gap-2 mb-1">
-          <span class="text-xs font-semibold uppercase tracking-wider text-base-content/55">AAPL live</span>
-          <span class="badge badge-xs badge-info badge-soft font-semibold">NASDAQ</span>
-        </div>
         <div class="flex items-baseline gap-2.5 tabular-nums">
           <span class="kpi-value text-2xl sm:text-3xl font-bold leading-tight">€{{ price_eur|floatformat:2 }}</span>
           <span class="text-sm font-medium text-base-content/60">${{ price_usd|floatformat:2 }}</span>
@@ -31,18 +31,24 @@
       {% endif %}
     </div>
   </div>
-  <div class="md:col-span-3 kpi-card card bg-base-100 border border-base-300 border-l-4 border-l-accent px-5 py-4">
-    <div class="flex items-center justify-between gap-4">
-      <div>
-        <div class="flex items-center gap-2 mb-1">
-          <span class="text-xs font-semibold uppercase tracking-wider text-base-content/55">Cambio EUR/USD</span>
-          <span class="badge badge-xs badge-accent badge-soft font-semibold">FX</span>
-        </div>
-        <div class="kpi-value text-2xl sm:text-3xl font-bold tabular-nums leading-tight">{{ eur_usd|floatformat:4 }}</div>
-        {% if last_updated %}
-        <div class="text-xs text-base-content/50 mt-1 tabular-nums">Aggiornato alle {{ last_updated }}</div>
-        {% endif %}
-      </div>
+  <div class="kpi-card card bg-base-100 border border-base-300 border-t-3 border-t-accent px-5 py-4">
+    <div class="flex items-center justify-between gap-2 mb-1">
+      <span class="text-xs font-semibold uppercase tracking-wider text-base-content/55">Cambio EUR/USD</span>
+      <span class="badge badge-xs badge-accent badge-soft font-semibold">FX</span>
+    </div>
+    <div class="kpi-value text-2xl sm:text-3xl font-bold tabular-nums leading-tight">{{ eur_usd|floatformat:4 }}</div>
+    {% if last_updated %}
+    <div class="text-xs text-base-content/50 mt-1 tabular-nums">Aggiornato alle {{ last_updated }}</div>
+    {% endif %}
+  </div>
+  <div class="kpi-card card bg-base-100 border border-base-300 border-t-3 border-t-primary px-5 py-4">
+    <div class="flex items-center justify-between gap-2 mb-1">
+      <span class="text-xs font-semibold uppercase tracking-wider text-base-content/55">Azioni possedute</span>
+      <span class="badge badge-xs badge-primary badge-soft font-semibold">AAPL</span>
+    </div>
+    <div class="kpi-value text-2xl sm:text-3xl font-bold tabular-nums leading-tight">{{ total_qty|floatformat:"-3" }}</div>
+    <div class="text-xs text-base-content/60 mt-1 tabular-nums">
+      ESPP <strong class="text-base-content">{{ espp_qty|floatformat:"-3" }}</strong> · RSU <strong class="text-base-content">{{ rsu_qty|floatformat:"-3" }}</strong>
     </div>
   </div>
 </div>

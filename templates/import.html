@@ -3,242 +3,249 @@
 {% block title %}Impostazioni — Etrade Portfolio{% endblock %}
 {% block content %}
 
-<h2 class="text-2xl font-bold tracking-tight mb-6">Impostazioni</h2>
+<div class="flex items-baseline justify-between flex-wrap gap-4 mb-6">
+  <h1 class="text-3xl font-bold tracking-tight">Impostazioni</h1>
+  {% if count %}
+  <div class="flex items-center gap-2 text-sm text-base-content/75">
+    <span class="status status-success"></span>
+    <span><strong>{{ count }} posizioni</strong> attualmente caricate</span>
+  </div>
+  {% endif %}
+</div>
 
-<section class="mb-6">
-  <div class="card bg-base-100 border border-base-300">
-    <div class="card-body">
-    <div class="flex items-center justify-between gap-4 mb-4">
-      <h3 class="card-title">Importa Dati</h3>
-      {% if count %}
-      <div class="flex items-center gap-2 text-sm">
-        <span class="status status-success"></span>
-        <strong>{{ count }} posizioni</strong> attualmente caricate
-      </div>
-      {% endif %}
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start mb-6">
+  <!-- Card 1: Portfolio (Sellable) -->
+  <div class="card bg-base-100 border border-base-300 border-t-3 border-t-primary overflow-hidden" x-data="{ open: false }">
+    <div class="px-5 py-3.5 bg-base-200/60 border-b border-base-300 flex items-center justify-between gap-2">
+      <h2 class="font-bold text-base flex items-center gap-1.5">
+        Portfolio (Sellable)
+        <button type="button" class="text-base-content/50 hover:text-base-content" @click="open = true" aria-label="Dove trovare il file Sellable">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8h.01M11 12h1v4h1"></path></svg>
+        </button>
+      </h2>
+      <span class="badge badge-xs badge-primary badge-soft font-semibold">XLSX</span>
     </div>
-    <div class="flex flex-col sm:flex-row gap-6">
 
-      <div class="flex-1 flex flex-col" x-data="{ open: false }">
-        <h4 class="font-semibold mb-2 flex items-center gap-1.5">
-          Portfolio (Sellable)
-          <button type="button" class="text-base-content/50 hover:text-base-content" @click="open = true" aria-label="Dove trovare il file Sellable">
-            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8h.01M11 12h1v4h1"></path></svg>
-          </button>
-        </h4>
-
-        <div class="modal" :class="{ 'modal-open': open }" x-show="open" x-cloak @click.self="open = false">
-          <div class="modal-box max-w-2xl" @click.stop>
-            <div class="flex items-center justify-between mb-4">
-              <strong class="text-lg">Dove trovo il file Sellable</strong>
-              <button class="btn btn-sm btn-circle btn-ghost" @click="open = false" aria-label="Chiudi">✕</button>
-            </div>
-            <p class="mb-3 text-sm font-normal">È l'elenco delle posizioni attualmente vendibili del tuo portfolio (ESPP e RSU), scaricato dalla sezione <strong>Holdings</strong> di E*TRADE.</p>
-            <ol class="list-decimal list-inside text-sm font-normal space-y-1 mb-3">
-              <li>Vai su Stock Plan → <strong>Holdings</strong> → scheda <strong>View By Status</strong>.</li>
-              <li>Clicca <strong>Download</strong> → <strong>Download Expanded</strong>.</li>
-            </ol>
-            <img src="/static/img/sellable-download.jpg" alt="Menu Download → Download Expanded nella vista Holdings di E*TRADE" class="rounded border border-base-300 w-full mb-3" />
-            <a href="https://us.etrade.com/etx/sp/stockplan?accountIndex=0&amp;traxui=tsp_portfolios/#/holdings/byStatus" target="_blank" rel="noopener" class="btn btn-sm btn-primary">Apri Holdings su E*TRADE</a>
-          </div>
+    <div class="modal" :class="{ 'modal-open': open }" x-show="open" x-cloak @click.self="open = false">
+      <div class="modal-box max-w-2xl" @click.stop>
+        <div class="flex items-center justify-between mb-4">
+          <strong class="text-lg">Dove trovo il file Sellable</strong>
+          <button class="btn btn-sm btn-circle btn-ghost" @click="open = false" aria-label="Chiudi">✕</button>
         </div>
-
-        <form method="post" enctype="multipart/form-data" class="flex flex-col gap-3 flex-1">
-          {% csrf_token %}
-          <input type="file" name="xlsx" accept=".xlsx" required class="file-input file-input-sm w-full" />
-
-          <div x-data="{ mode: 'overwrite' }">
-            <div class="flex flex-wrap gap-4">
-              <label class="flex items-center gap-1.5 text-sm">
-                <input type="radio" id="sellable-mode-overwrite" name="mode" value="overwrite" x-model="mode" checked class="radio radio-sm" />
-                Sovrascrivi
-              </label>
-              <label class="flex items-center gap-1.5 text-sm">
-                <input type="radio" id="sellable-mode-incremental" name="mode" value="incremental" x-model="mode" class="radio radio-sm" />
-                Aggiungi
-              </label>
-              <label class="flex items-center gap-1.5 text-sm">
-                <input type="radio" id="sellable-mode-update-grant" name="mode" value="update_grant" x-model="mode" class="radio radio-sm" />
-                Assegnazioni
-              </label>
-            </div>
-            <p class="text-xs text-base-content/60 mt-1">
-              <span x-show="mode === 'overwrite'">Elimina tutte le posizioni esistenti e importa il file.</span>
-              <span x-show="mode === 'incremental'">Aggiunge solo le posizioni non ancora presenti.</span>
-              <span x-show="mode === 'update_grant'">Compila la data di assegnazione sulle posizioni esistenti e vendute, senza toccare altri dati.</span>
-            </p>
-          </div>
-
-          <div class="flex justify-end mt-auto">
-            <button type="submit" class="btn btn-primary btn-sm">Importa</button>
-          </div>
-        </form>
+        <p class="mb-3 text-sm font-normal">È l'elenco delle posizioni attualmente vendibili del tuo portfolio (ESPP e RSU), scaricato dalla sezione <strong>Holdings</strong> di E*TRADE.</p>
+        <ol class="list-decimal list-inside text-sm font-normal space-y-1 mb-3">
+          <li>Vai su Stock Plan → <strong>Holdings</strong> → scheda <strong>View By Status</strong>.</li>
+          <li>Clicca <strong>Download</strong> → <strong>Download Expanded</strong>.</li>
+        </ol>
+        <img src="/static/img/sellable-download.jpg" alt="Menu Download → Download Expanded nella vista Holdings di E*TRADE" class="rounded border border-base-300 w-full mb-3" />
+        <a href="https://us.etrade.com/etx/sp/stockplan?accountIndex=0&amp;traxui=tsp_portfolios/#/holdings/byStatus" target="_blank" rel="noopener" class="btn btn-sm btn-primary">Apri Holdings su E*TRADE</a>
       </div>
+    </div>
 
-      <div class="divider sm:divider-horizontal"></div>
+    <div class="card-body p-5">
+      <form method="post" enctype="multipart/form-data" class="flex flex-col gap-4">
+        {% csrf_token %}
+        <input type="file" name="xlsx" accept=".xlsx" required class="file-input file-input-sm w-full" />
 
-      <div class="flex-1 flex flex-col" x-data="{ open: false }">
-        <h4 class="font-semibold mb-2 flex items-center gap-1.5">
-          Vendite (Gains &amp; Losses)
-          <button type="button" class="text-base-content/50 hover:text-base-content" @click="open = true" aria-label="Dove trovare il file Gains &amp; Losses">
-            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8h.01M11 12h1v4h1"></path></svg>
-          </button>
-        </h4>
-
-        <div class="modal" :class="{ 'modal-open': open }" x-show="open" x-cloak @click.self="open = false">
-          <div class="modal-box max-w-2xl" @click.stop>
-            <div class="flex items-center justify-between mb-4">
-              <strong class="text-lg">Dove trovo il file Gains &amp; Losses</strong>
-              <button class="btn btn-sm btn-circle btn-ghost" @click="open = false" aria-label="Chiudi">✕</button>
-            </div>
-            <p class="mb-3 text-sm font-normal">È lo storico delle vendite effettuate per un anno fiscale, scaricato dalla sezione <strong>Gains & Losses</strong> di E*TRADE.</p>
-            <ol class="list-decimal list-inside text-sm font-normal space-y-1 mb-3">
-              <li>Vai su Stock Plan → My Account → <strong>Gains &amp; Losses</strong>.</li>
-              <li>Imposta <strong>Tax Year</strong> sull'anno che ti interessa e clicca <strong>Apply</strong>.</li>
-              <li>Clicca <strong>Download</strong> → <strong>Download Expanded</strong>.</li>
-            </ol>
-            <img src="/static/img/gains-losses-download.png" alt="Filtri Tax Year e menu Download → Download Expanded nella vista Gains &amp; Losses di E*TRADE" class="rounded border border-base-300 w-full mb-3" />
-            <a href="https://us.etrade.com/etx/sp/stockplan?accountIndex=0&amp;traxui=tsp_portfolios/#/myAccount/gainsLosses" target="_blank" rel="noopener" class="btn btn-sm btn-primary">Apri Gains &amp; Losses su E*TRADE</a>
-          </div>
-        </div>
-
-        <form method="post" enctype="multipart/form-data" class="flex flex-col gap-3 flex-1"
-              x-data="{ mode: 'overwrite', year: {{ gl_default_year|unlocalize }}, updatePortfolio: true }">
-          {% csrf_token %}
-          <input type="file" name="gl_xlsx" accept=".xlsx" required class="file-input file-input-sm w-full" />
-
-          <div>
-            <div class="flex flex-wrap gap-4">
-              <label class="flex items-center gap-1.5 text-sm">
-                <input type="radio" id="gl-mode-overwrite" name="gl_mode" value="overwrite" x-model="mode" checked class="radio radio-sm" />
-                Sovrascrivi
-              </label>
-              <label class="flex items-center gap-1.5 text-sm">
-                <input type="radio" id="gl-mode-incremental" name="gl_mode" value="incremental" x-model="mode" class="radio radio-sm" />
-                Aggiungi
-              </label>
-            </div>
-            <p class="text-xs text-base-content/60 mt-1">
-              <span x-show="mode === 'overwrite'">Sostituisce le vendite già importate per l'anno selezionato.</span>
-              <span x-show="mode === 'incremental'">Aggiunge solo gli ordini non ancora registrati.</span>
-            </p>
-          </div>
-
-          <label class="flex items-center gap-2 text-sm">
-            Anno fiscale
-            <select name="year" x-model.number="year" class="select select-sm w-auto">
-              {% for y in gl_years %}
-              <option value="{{ y|unlocalize }}" {% if y == gl_default_year %}selected{% endif %}>{{ y|unlocalize }}</option>
-              {% endfor %}
-            </select>
-          </label>
-
-          <div>
+        <div x-data="{ mode: 'overwrite' }">
+          <div class="flex flex-wrap gap-4">
             <label class="flex items-center gap-1.5 text-sm">
-              <input type="checkbox" name="update_portfolio" x-model="updatePortfolio" :disabled="year !== {{ current_year }}" class="checkbox checkbox-sm" />
-              Aggiorna anche il portfolio
+              <input type="radio" id="sellable-mode-overwrite" name="mode" value="overwrite" x-model="mode" checked class="radio radio-sm radio-primary" />
+              Sovrascrivi
             </label>
-            <p class="text-xs text-base-content/60 mt-1" x-show="year === {{ current_year }}">
-              <span x-show="updatePortfolio">Le vendite importate riducono anche le quantità vendibili nel portfolio (Dashboard), come una vendita manuale. Se re-importi Sellable dopo questa vendita, è quella la fonte di verità: eliminare poi la vendita potrebbe ripristinare quantità già conteggiate da Sellable.</span>
-              <span x-show="!updatePortfolio">L'import aggiorna solo il Quadro RT (dati fiscali): il portfolio resta invariato. Re-importa anche il file Sellable per avere le quantità vendibili aggiornate.</span>
-            </p>
-            <p class="text-xs text-base-content/60 mt-1" x-show="year !== {{ current_year }}">
-              Gli import di anni passati non modificano mai il portfolio, indipendentemente da questa opzione.
-            </p>
+            <label class="flex items-center gap-1.5 text-sm">
+              <input type="radio" id="sellable-mode-incremental" name="mode" value="incremental" x-model="mode" class="radio radio-sm radio-primary" />
+              Aggiungi
+            </label>
+            <label class="flex items-center gap-1.5 text-sm">
+              <input type="radio" id="sellable-mode-update-grant" name="mode" value="update_grant" x-model="mode" class="radio radio-sm radio-primary" />
+              Assegnazioni
+            </label>
           </div>
+          <p class="text-xs text-base-content/60 mt-1.5">
+            <span x-show="mode === 'overwrite'">Elimina tutte le posizioni esistenti e importa il file.</span>
+            <span x-show="mode === 'incremental'">Aggiunge solo le posizioni non ancora presenti.</span>
+            <span x-show="mode === 'update_grant'">Compila la data di assegnazione sulle posizioni esistenti e vendute, senza toccare altri dati.</span>
+          </p>
+        </div>
 
-          <div class="flex justify-end mt-auto">
-            <button type="submit" class="btn btn-primary btn-sm">Importa</button>
-          </div>
-        </form>
-      </div>
-
+        <div class="flex justify-end">
+          <button type="submit" class="btn btn-primary btn-sm">Importa</button>
+        </div>
+      </form>
     </div>
+  </div>
+
+  <!-- Card 2: Vendite (Gains & Losses) -->
+  <div class="card bg-base-100 border border-base-300 border-t-3 border-t-secondary overflow-hidden" x-data="{ open: false }">
+    <div class="px-5 py-3.5 bg-base-200/60 border-b border-base-300 flex items-center justify-between gap-2">
+      <h2 class="font-bold text-base flex items-center gap-1.5">
+        Vendite (Gains &amp; Losses)
+        <button type="button" class="text-base-content/50 hover:text-base-content" @click="open = true" aria-label="Dove trovare il file Gains &amp; Losses">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8h.01M11 12h1v4h1"></path></svg>
+        </button>
+      </h2>
+      <span class="badge badge-xs badge-secondary badge-soft font-semibold">XLSX</span>
+    </div>
+
+    <div class="modal" :class="{ 'modal-open': open }" x-show="open" x-cloak @click.self="open = false">
+      <div class="modal-box max-w-2xl" @click.stop>
+        <div class="flex items-center justify-between mb-4">
+          <strong class="text-lg">Dove trovo il file Gains &amp; Losses</strong>
+          <button class="btn btn-sm btn-circle btn-ghost" @click="open = false" aria-label="Chiudi">✕</button>
+        </div>
+        <p class="mb-3 text-sm font-normal">È lo storico delle vendite effettuate per un anno fiscale, scaricato dalla sezione <strong>Gains & Losses</strong> di E*TRADE.</p>
+        <ol class="list-decimal list-inside text-sm font-normal space-y-1 mb-3">
+          <li>Vai su Stock Plan → My Account → <strong>Gains &amp; Losses</strong>.</li>
+          <li>Imposta <strong>Tax Year</strong> sull'anno che ti interessa e clicca <strong>Apply</strong>.</li>
+          <li>Clicca <strong>Download</strong> → <strong>Download Expanded</strong>.</li>
+        </ol>
+        <img src="/static/img/gains-losses-download.png" alt="Filtri Tax Year e menu Download → Download Expanded nella vista Gains &amp; Losses di E*TRADE" class="rounded border border-base-300 w-full mb-3" />
+        <a href="https://us.etrade.com/etx/sp/stockplan?accountIndex=0&amp;traxui=tsp_portfolios/#/myAccount/gainsLosses" target="_blank" rel="noopener" class="btn btn-sm btn-primary">Apri Gains &amp; Losses su E*TRADE</a>
+      </div>
+    </div>
+
+    <div class="card-body p-5">
+      <form method="post" enctype="multipart/form-data" class="flex flex-col gap-4"
+            x-data="{ mode: 'overwrite', year: {{ gl_default_year|unlocalize }}, updatePortfolio: true }">
+        {% csrf_token %}
+        <input type="file" name="gl_xlsx" accept=".xlsx" required class="file-input file-input-sm w-full" />
+
+        <div>
+          <div class="flex flex-wrap gap-4">
+            <label class="flex items-center gap-1.5 text-sm">
+              <input type="radio" id="gl-mode-overwrite" name="gl_mode" value="overwrite" x-model="mode" checked class="radio radio-sm radio-secondary" />
+              Sovrascrivi
+            </label>
+            <label class="flex items-center gap-1.5 text-sm">
+              <input type="radio" id="gl-mode-incremental" name="gl_mode" value="incremental" x-model="mode" class="radio radio-sm radio-secondary" />
+              Aggiungi
+            </label>
+          </div>
+          <p class="text-xs text-base-content/60 mt-1.5">
+            <span x-show="mode === 'overwrite'">Sostituisce le vendite già importate per l'anno selezionato.</span>
+            <span x-show="mode === 'incremental'">Aggiunge solo gli ordini non ancora registrati.</span>
+          </p>
+        </div>
+
+        <label class="flex items-center gap-2 text-sm">
+          Anno fiscale
+          <select name="year" x-model.number="year" class="select select-sm w-auto tabular-nums">
+            {% for y in gl_years %}
+            <option value="{{ y|unlocalize }}" {% if y == gl_default_year %}selected{% endif %}>{{ y|unlocalize }}</option>
+            {% endfor %}
+          </select>
+        </label>
+
+        <div>
+          <label class="flex items-center gap-1.5 text-sm">
+            <input type="checkbox" name="update_portfolio" x-model="updatePortfolio" :disabled="year !== {{ current_year }}" class="checkbox checkbox-sm checkbox-secondary" />
+            Aggiorna anche il portfolio
+          </label>
+          <p class="text-xs text-base-content/60 mt-1.5" x-show="year === {{ current_year }}">
+            <span x-show="updatePortfolio">Le vendite importate riducono anche le quantità vendibili nel portfolio (Dashboard), come una vendita manuale. Se re-importi Sellable dopo questa vendita, è quella la fonte di verità: eliminare poi la vendita potrebbe ripristinare quantità già conteggiate da Sellable.</span>
+            <span x-show="!updatePortfolio">L'import aggiorna solo il Quadro RT (dati fiscali): il portfolio resta invariato. Re-importa anche il file Sellable per avere le quantità vendibili aggiornate.</span>
+          </p>
+          <p class="text-xs text-base-content/60 mt-1.5" x-show="year !== {{ current_year }}">
+            Gli import di anni passati non modificano mai il portfolio, indipendentemente da questa opzione.
+          </p>
+        </div>
+
+        <div class="flex justify-end">
+          <button type="submit" class="btn btn-secondary btn-sm">Importa</button>
+        </div>
+      </form>
     </div>
   </div>
 </section>
 
 {% if deleted_sales %}
 <section class="mb-6">
-  <div class="card bg-base-100 border border-base-300">
-    <div class="card-body">
-    <h3 class="card-title mb-4">Gestisci Vendite</h3>
-    <p class="text-sm text-base-content/60 mb-2">
-      Qui puoi vedere le ultime vendite eliminate dalla dashboard. Oltre le 5 più recenti, le eliminazioni più vecchie vengono scartate definitivamente.
-    </p>
-    <div class="grid grid-cols-2 max-[700px]:grid-cols-1 gap-4">
-    {% for sale in deleted_sales %}
-    <div class="flex items-center justify-between px-6 py-3">
-      <div class="flex items-center gap-6">
-        <div>
-          <div class="font-semibold">{{ sale.sale_date|date:"d/m/Y" }}</div>
-          <div class="text-xs text-base-content/60">${{ sale.sale_price_usd|floatformat:2 }}/azione</div>
+  <div class="card bg-base-100 border border-base-300 border-t-3 border-t-warning overflow-hidden">
+    <div class="px-5 py-3.5 bg-base-200/60 border-b border-base-300 flex items-center justify-between gap-2">
+      <h2 class="font-bold text-base">Gestisci Vendite</h2>
+      <span class="badge badge-xs badge-warning badge-soft font-semibold tabular-nums">{{ deleted_sales|length }}</span>
+    </div>
+    <div class="card-body p-5">
+      <p class="text-sm text-base-content/60 mb-3">
+        Qui puoi vedere le ultime vendite eliminate dalla dashboard. Oltre le 5 più recenti, le eliminazioni più vecchie vengono scartate definitivamente.
+      </p>
+      <div class="grid grid-cols-2 max-[700px]:grid-cols-1 gap-4">
+      {% for sale in deleted_sales %}
+      <div class="flex items-center justify-between px-4 py-3 rounded-lg border border-base-300 bg-base-200/35">
+        <div class="flex items-center gap-6 tabular-nums">
+          <div>
+            <div class="font-semibold">{{ sale.sale_date|date:"d/m/Y" }}</div>
+            <div class="text-xs text-base-content/60">${{ sale.sale_price_usd|floatformat:2 }}/azione</div>
+          </div>
+          <div class="text-right">
+            <div class="text-sm font-medium">Tasse ${{ sale.tax_usd|floatformat:2 }}</div>
+            <div class="text-xs text-base-content/60">Ricavo ${{ sale.gross_proceeds_usd|floatformat:2 }}</div>
+          </div>
         </div>
-        <div class="text-right">
-          <div class="text-sm font-medium">Tasse ${{ sale.tax_usd|floatformat:2 }}</div>
-          <div class="text-xs text-base-content/60">Ricavo ${{ sale.gross_proceeds_usd|floatformat:2 }}</div>
-        </div>
+        <button class="btn btn-error btn-soft btn-sm shrink-0"
+                hx-post="/sell/restore/{{ sale.pk }}/"
+                hx-confirm="Ripristinare questa vendita? Le quantità verranno sottratte di nuovo dal portfolio.">
+          Ripristina
+        </button>
       </div>
-      <button class="btn btn-error btn-outline btn-sm shrink-0"
-              hx-post="/sell/restore/{{ sale.pk }}/"
-              hx-confirm="Ripristinare questa vendita? Le quantità verranno sottratte di nuovo dal portfolio.">
-        Ripristina
-      </button>
-    </div>
-    {% endfor %}
-    </div>
+      {% endfor %}
+      </div>
     </div>
   </div>
 </section>
 {% endif %}
 
 <section class="mb-6">
-  <div class="card bg-base-100 border border-base-300">
-    <div class="card-body">
-    <h3 class="card-title mb-4">Gestisci Dati</h3>
-    <div class="flex items-center justify-between gap-4">
-      <div class="flex-1 min-w-0">
-        <strong>Scarica un backup completo (JSON)</strong>
-        <p class="text-sm text-base-content/60">Genera un unico file di backup con l'intero portfolio e lo storico delle vendite. Usalo per conservare o trasferire i tuoi dati.</p>
-      </div>
-      <a href="/export/" class="btn btn-primary btn-sm shrink-0">Esporta backup</a>
+  <div class="card bg-base-100 border border-base-300 border-t-3 border-t-info overflow-hidden">
+    <div class="px-5 py-3.5 bg-base-200/60 border-b border-base-300 flex items-center justify-between gap-2">
+      <h2 class="font-bold text-base">Gestisci Dati</h2>
+      <span class="badge badge-xs badge-info badge-soft font-semibold">JSON</span>
     </div>
-    <div class="divider"></div>
-    <div class="flex items-center justify-between gap-4" x-data="{ open: false }">
-      <div class="flex-1 min-w-0">
-        <strong>Ripristina da un backup</strong>
-        <p class="text-sm text-base-content/60">Carica un file di backup JSON. Portfolio e vendite attuali verranno <strong>sostituiti</strong> con il contenuto del file.</p>
+    <div class="card-body p-5">
+      <div class="flex items-center justify-between gap-4">
+        <div class="flex-1 min-w-0">
+          <strong>Scarica un backup completo (JSON)</strong>
+          <p class="text-sm text-base-content/60">Genera un unico file di backup con l'intero portfolio e lo storico delle vendite. Usalo per conservare o trasferire i tuoi dati.</p>
+        </div>
+        <a href="/export/" class="btn btn-primary btn-sm shrink-0">Esporta backup</a>
       </div>
-      <button type="button" class="btn btn-neutral btn-sm shrink-0" @click="open = true">Ripristina backup</button>
+      <div class="divider my-2"></div>
+      <div class="flex items-center justify-between gap-4" x-data="{ open: false }">
+        <div class="flex-1 min-w-0">
+          <strong>Ripristina da un backup</strong>
+          <p class="text-sm text-base-content/60">Carica un file di backup JSON. Portfolio e vendite attuali verranno <strong>sostituiti</strong> con il contenuto del file.</p>
+        </div>
+        <button type="button" class="btn btn-neutral btn-sm shrink-0" @click="open = true">Ripristina backup</button>
 
-      <!-- Modale ripristino -->
-      <div class="modal" :class="{ 'modal-open': open }" x-show="open" x-cloak @click.self="open = false">
-        <div class="modal-box" @click.stop>
-          <div class="flex items-center justify-between mb-4">
-            <strong class="text-lg">Ripristina backup</strong>
-            <button class="btn btn-sm btn-circle btn-ghost" @click="open = false" aria-label="Chiudi">✕</button>
-          </div>
-          <p class="mb-4">Carica un file di backup JSON. Portfolio e vendite attuali verranno <strong>sostituiti</strong> con il contenuto del file. L'operazione non può essere annullata.</p>
-          <form method="post" action="/restore/" enctype="multipart/form-data">
-            {% csrf_token %}
-            <input type="file" name="backup" accept=".json" required class="file-input file-input-sm w-full" />
-            <div class="mt-4 flex justify-end">
-              <button type="submit" class="btn btn-primary btn-sm">Ripristina</button>
+        <!-- Modale ripristino -->
+        <div class="modal" :class="{ 'modal-open': open }" x-show="open" x-cloak @click.self="open = false">
+          <div class="modal-box" @click.stop>
+            <div class="flex items-center justify-between mb-4">
+              <strong class="text-lg">Ripristina backup</strong>
+              <button class="btn btn-sm btn-circle btn-ghost" @click="open = false" aria-label="Chiudi">✕</button>
             </div>
-          </form>
+            <p class="mb-4">Carica un file di backup JSON. Portfolio e vendite attuali verranno <strong>sostituiti</strong> con il contenuto del file. L'operazione non può essere annullata.</p>
+            <form method="post" action="/restore/" enctype="multipart/form-data">
+              {% csrf_token %}
+              <input type="file" name="backup" accept=".json" required class="file-input file-input-sm w-full" />
+              <div class="mt-4 flex justify-end">
+                <button type="submit" class="btn btn-primary btn-sm">Ripristina</button>
+              </div>
+            </form>
+          </div>
         </div>
       </div>
-    </div>
-    <div class="divider"></div>
-    <div class="flex items-center justify-between gap-4">
-      <div class="flex-1 min-w-0">
-        <strong>Cancella tutte le posizioni</strong>
-        <p class="text-sm text-base-content/60">Elimina definitivamente tutti i dati importati dal database. L'operazione non può essere annullata e non è possibile recuperare i dati. Sarà necessario eseguire un nuovo import per ripristinare il portfolio.</p>
+      <div class="divider my-2"></div>
+      <div class="flex items-center justify-between gap-4">
+        <div class="flex-1 min-w-0">
+          <strong>Cancella tutte le posizioni</strong>
+          <p class="text-sm text-base-content/60">Elimina definitivamente tutti i dati importati dal database. L'operazione non può essere annullata e non è possibile recuperare i dati. Sarà necessario eseguire un nuovo import per ripristinare il portfolio.</p>
+        </div>
+        <button class="btn btn-error btn-soft btn-sm shrink-0"
+                hx-post="/reset/"
+                hx-confirm="Sei sicuro? Tutte le posizioni verranno eliminate definitivamente e non sarà possibile recuperarle.">Cancella tutto</button>
       </div>
-      <button class="btn btn-error btn-sm shrink-0"
-              hx-post="/reset/"
-              hx-confirm="Sei sicuro? Tutte le posizioni verranno eliminate definitivamente e non sarà possibile recuperarle.">Cancella tutto</button>
-    </div>
     </div>
   </div>
 </section>
