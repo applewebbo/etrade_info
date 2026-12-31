@@ -646,6 +646,35 @@ def _sale_year_options() -> list[int]:
     return sorted(set(years), reverse=True)
 
 
+def _group_sales_by_date(sales) -> list[dict]:
+    """Group Sale records by sale_date into summary dicts for dashboard cards."""
+    groups: dict[date, list] = {}
+    for sale in sales:
+        groups.setdefault(sale.sale_date, []).append(sale)
+
+    result = []
+    for sale_date, day_sales in groups.items():
+        lots = [sl for s in day_sales for sl in s.lots.all()]
+        prices_usd = list(dict.fromkeys(s.sale_price_usd for s in day_sales))
+        result.append(
+            {
+                "sale_date": sale_date,
+                "sales": day_sales,
+                "sale_count": len(day_sales),
+                "single_sale": day_sales[0] if len(day_sales) == 1 else None,
+                "prices_usd": prices_usd,
+                "gross_proceeds_usd": sum((s.gross_proceeds_usd for s in day_sales), Decimal("0")),
+                "gross_proceeds_eur": sum((s.gross_proceeds_eur for s in day_sales), Decimal("0")),
+                "tax_usd": sum((s.tax_usd for s in day_sales), Decimal("0")),
+                "tax_eur": sum((s.tax_eur for s in day_sales), Decimal("0")),
+                "lots_count": len(lots),
+                "total_qty": sum((sl.qty_sold for sl in lots), Decimal("0")),
+                "has_order_number": any(s.order_number for s in day_sales),
+            }
+        )
+    return result
+
+
 @app.route("/")
 def dashboard(request):
     from django.shortcuts import render
@@ -658,11 +687,11 @@ def dashboard(request):
     sales = (
         Sale.objects.filter(deleted_at__isnull=True, sale_date__year=year)
         .prefetch_related("lots")
-        .order_by("sale_date")
+        .order_by("sale_date", "id")
     )
     ctx = {
         "has_lots": has_lots,
-        "sales": sales,
+        "sales": _group_sales_by_date(sales),
         "sale_years": sale_years,
         "sale_year": year,
         "current_year": current_year,
@@ -929,6 +958,34 @@ def sale_delete_view(request, sale_id):
         sale.deleted_at = timezone.now()
         sale.save()
         _purge_old_deletions()
+
+    response = HttpResponse()
+    response["HX-Redirect"] = "/"
+    return response
+
+
+@app.route("/sell/delete-date/<sale_date>/")
+def sale_delete_date_view(request, sale_date):
+    from django.http import HttpResponse
+    from django.shortcuts import redirect
+
+    if request.method != "POST":
+        return redirect("/")
+
+    try:
+        parsed_date = date.fromisoformat(sale_date)
+    except ValueError:
+        parsed_date = None
+
+    if parsed_date and parsed_date.year == timezone.localdate().year:
+        day_sales = list(Sale.objects.filter(sale_date=parsed_date, deleted_at__isnull=True))
+        if day_sales:
+            now = timezone.now()
+            for sale in day_sales:
+                _restore_sale_to_portfolio(sale)
+                sale.deleted_at = now
+                sale.save()
+            _purge_old_deletions()
 
     response = HttpResponse()
     response["HX-Redirect"] = "/"

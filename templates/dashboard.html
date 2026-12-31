@@ -85,13 +85,18 @@
 
 {% if sales %}
 <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-{% for sale in sales %}
+{% for group in sales %}
 <div class="card relative overflow-hidden bg-base-100 border border-base-300" x-data="{ open: false, hovered: false }" @mouseleave="hovered = false">
-  <div class="card-body p-4 gap-2">
+  <div class="card-body p-4 gap-3">
   <div class="flex items-center justify-between gap-2">
-    <span class="text-sm tabular-nums"><strong>{{ sale.sale_date|date:"d/m/Y" }}</strong> — ${{ sale.sale_price_usd|floatformat:2 }}/az.</span>
-    <button type="button" class="badge badge-sm badge-neutral badge-soft rounded-full gap-1 cursor-pointer" @click="open = true" aria-label="Mostra posizioni vendute">
-      {{ sale.lots.count }} {% if sale.lots.count == 1 %}azione{% else %}azioni{% endif %}
+    <div class="flex flex-wrap items-center gap-1.5">
+      <h3 class="text-base font-bold tracking-tight tabular-nums">{{ group.sale_date|date:"d/m/Y" }}</h3>
+      {% for price in group.prices_usd %}
+      <span class="badge badge-sm badge-primary badge-soft font-semibold tabular-nums">${{ price|floatformat:2 }}</span>
+      {% endfor %}
+    </div>
+    <button type="button" class="badge badge-sm bg-base-200 text-base-content border border-base-300 rounded-full gap-1 cursor-pointer shrink-0" @click="open = true" aria-label="Mostra posizioni vendute">
+      {{ group.total_qty|floatformat:"-3" }} {% if group.total_qty == 1 %}azione{% else %}azioni{% endif %}
       <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"></path><path d="M12 9h.01"></path><path d="M11 12h1v4h1"></path></svg>
     </button>
   </div>
@@ -99,56 +104,86 @@
     <table class="table table-sm tabular-nums">
       <tr class="odd:bg-base-100 even:bg-base-200/50">
         <th>Ricavo lordo</th>
-        <td class="text-right">${{ sale.gross_proceeds_usd|floatformat:2 }}</td>
-        <td class="text-right">€{{ sale.gross_proceeds_eur|floatformat:2 }}</td>
+        <td class="text-right">${{ group.gross_proceeds_usd|floatformat:2 }}</td>
+        <td class="text-right">€{{ group.gross_proceeds_eur|floatformat:2 }}</td>
       </tr>
       <tr class="odd:bg-base-100 even:bg-base-200/50">
         <th>Tasse stimate</th>
-        <td class="text-right"><strong>${{ sale.tax_usd|floatformat:2 }}</strong></td>
-        <td class="text-right"><strong>€{{ sale.tax_eur|floatformat:2 }}</strong></td>
+        <td class="text-right"><strong>${{ group.tax_usd|floatformat:2 }}</strong></td>
+        <td class="text-right"><strong>€{{ group.tax_eur|floatformat:2 }}</strong></td>
       </tr>
     </table>
   </div>
   </div>
-  {% if sale.sale_date.year == current_year %}
+  {% if group.sale_date.year == current_year %}
   <div :class="hovered ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'"
        class="transition-opacity duration-150 absolute inset-x-0 bottom-0 backdrop-blur-xs">
+    {% if group.single_sale %}
     <button type="button" class="btn btn-error btn-soft w-full rounded-none border-0"
-            hx-post="/sell/delete/{{ sale.pk }}/"
-            {% if sale.order_number %}
+            hx-post="/sell/delete/{{ group.single_sale.pk }}/"
+            {% if group.has_order_number %}
             hx-confirm="Eliminare questa vendita importata da Gains &amp; Losses? Le posizioni verranno ripristinate nel portfolio. Se hai già reimportato il file Sellable dopo questa vendita, verifica le quantità risultanti: potrebbero risultare duplicate."
             {% else %}
             hx-confirm="Eliminare questa vendita? Le posizioni verranno ripristinate nel portfolio."
             {% endif %}>
       Elimina
     </button>
+    {% else %}
+    <button type="button" class="btn btn-error btn-soft w-full rounded-none border-0"
+            hx-post="/sell/delete-date/{{ group.sale_date|date:'Y-m-d' }}/"
+            hx-confirm="Eliminare tutte le {{ group.sale_count }} vendite del {{ group.sale_date|date:'d/m/Y' }}? Le posizioni verranno ripristinate nel portfolio.">
+      Elimina
+    </button>
+    {% endif %}
   </div>
   {% endif %}
 
   <div class="modal" :class="{ 'modal-open': open }" x-show="open" x-cloak @click.self="open = false">
     <div class="modal-box w-11/12 max-w-3xl" @click.stop>
-      <div class="flex items-center justify-between mb-4">
-        <strong class="text-lg">{{ sale.lots.count }} posizioni vendute — {{ sale.sale_date|date:"d/m/Y" }}</strong>
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h4 class="text-lg font-bold tracking-tight">{{ group.lots_count }} {% if group.lots_count == 1 %}posizione venduta{% else %}posizioni vendute{% endif %} — {{ group.sale_date|date:"d/m/Y" }}</h4>
+          {% if group.sale_count > 1 %}
+          <span class="badge badge-sm badge-info badge-soft font-semibold">{{ group.sale_count }} vendite</span>
+          {% endif %}
+        </div>
         <button class="btn btn-sm btn-circle btn-ghost" @click="open = false" aria-label="Chiudi">✕</button>
       </div>
-      <div class="overflow-x-auto">
-      <table class="table">
-        <thead>
-          <tr><th class="text-center">Data</th><th class="text-center">Assegnazione</th><th class="text-center">Tipo</th><th class="text-center">Quantità</th><th class="text-center">Costo</th><th class="text-center">Guadagno</th></tr>
-        </thead>
-        <tbody>
-        {% for sl in sale.lots.all %}
-        <tr class="{% if sl.plan_type == 'ESPP' %}bg-emerald-50 dark:bg-emerald-950{% else %}bg-purple-50 dark:bg-purple-950{% endif %}">
-          <td class="text-center">{{ sl.date_acquired|date:"d/m/y" }}</td>
-          <td class="text-center">{{ sl.grant_date|date:"d/m/y"|default:"—" }}</td>
-          <td class="text-center">{{ sl.plan_type }}</td>
-          <td class="text-right">{{ sl.qty_sold|floatformat:"-3" }}</td>
-          <td class="text-right">${{ sl.cost_basis|floatformat:4 }}</td>
-          <td class="text-right">${{ sl.gain_usd|floatformat:2 }}</td>
-        </tr>
+      <div class="space-y-4">
+        {% for sale in group.sales %}
+        <div class="{% if group.sale_count > 1 %}border border-base-300 rounded-box overflow-hidden{% endif %}">
+          {% if group.sale_count > 1 %}
+          <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-base-200/70 border-b border-base-300 text-xs tabular-nums">
+            <div class="flex items-center gap-2">
+              <span class="font-bold">Vendita #{{ forloop.counter }}</span>
+              <span class="badge badge-xs badge-primary badge-soft font-semibold">${{ sale.sale_price_usd|floatformat:2 }}</span>
+            </div>
+            <div class="text-base-content/70">
+              Ricavo <strong>${{ sale.gross_proceeds_usd|floatformat:2 }}</strong> · Tasse <strong>${{ sale.tax_usd|floatformat:2 }}</strong>
+            </div>
+          </div>
+          {% endif %}
+          <div class="overflow-x-auto">
+          <table class="table">
+            <thead>
+              <tr><th class="text-center">Data</th><th class="text-center">Assegnazione</th><th class="text-center">Tipo</th><th class="text-center">Quantità</th><th class="text-center">Costo</th><th class="text-center">Guadagno</th></tr>
+            </thead>
+            <tbody>
+            {% for sl in sale.lots.all %}
+            <tr class="{% if sl.plan_type == 'ESPP' %}bg-emerald-50 dark:bg-emerald-950{% else %}bg-purple-50 dark:bg-purple-950{% endif %}">
+              <td class="text-center">{{ sl.date_acquired|date:"d/m/y" }}</td>
+              <td class="text-center">{{ sl.grant_date|date:"d/m/y"|default:"—" }}</td>
+              <td class="text-center">{{ sl.plan_type }}</td>
+              <td class="text-right">{{ sl.qty_sold|floatformat:"-3" }}</td>
+              <td class="text-right">${{ sl.cost_basis|floatformat:4 }}</td>
+              <td class="text-right">${{ sl.gain_usd|floatformat:2 }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+          </div>
+        </div>
         {% endfor %}
-        </tbody>
-      </table>
       </div>
     </div>
   </div>

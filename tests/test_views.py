@@ -597,6 +597,176 @@ class TestDashboardSales:
         response = client.get("/?year=2020")
         assert b"Elimina" not in response.content
 
+    def test_dashboard_groups_same_date_sales_into_single_card(self, client):
+        from app import Sale, SaleLot
+
+        today = date.today()
+        s1 = Sale.objects.create(
+            sale_date=today,
+            sale_price_usd=Decimal("320.00"),
+            eur_usd_rate=Decimal("1.100000"),
+            gross_proceeds_usd=Decimal("960.00"),
+            net_gain_usd=Decimal("500.00"),
+            tax_usd=Decimal("130.00"),
+        )
+        SaleLot.objects.create(
+            sale=s1,
+            symbol="AAPL",
+            plan_type="ESPP",
+            date_acquired=date(2020, 1, 31),
+            qty_sold=Decimal("3"),
+            cost_basis=Decimal("150.00"),
+            tax_status="Long Term",
+            gain_usd=Decimal("510.00"),
+        )
+        s2 = Sale.objects.create(
+            sale_date=today,
+            sale_price_usd=Decimal("325.00"),
+            eur_usd_rate=Decimal("1.100000"),
+            gross_proceeds_usd=Decimal("650.00"),
+            net_gain_usd=Decimal("300.00"),
+            tax_usd=Decimal("78.00"),
+        )
+        SaleLot.objects.create(
+            sale=s2,
+            symbol="AAPL",
+            plan_type="RSU",
+            date_acquired=date(2021, 10, 15),
+            qty_sold=Decimal("2"),
+            cost_basis=Decimal("175.00"),
+            tax_status="Long Term",
+            gain_usd=Decimal("300.00"),
+        )
+
+        response = client.get("/")
+        content = response.content.decode()
+        date_str = today.strftime("%d/%m/%Y")
+        assert content.count(f">{date_str}</h3>") == 1
+        assert "2 vendite" in content
+        assert "/az." not in content
+        assert "5 azioni" in content
+        assert "$1.610,00" in content
+        assert "$208,00" in content
+        assert "/sell/delete-date/" in content
+        assert "$320,00" in content
+        assert "$325,00" in content
+        assert "Vendita #1" in content
+        assert "Vendita #2" in content
+
+    def test_dashboard_same_price_sales_on_same_date_shows_single_price_badge(self, client):
+        from app import Sale, SaleLot
+
+        today = date.today()
+        for qty in (Decimal("2"), Decimal("3")):
+            s = Sale.objects.create(
+                sale_date=today,
+                sale_price_usd=Decimal("320.00"),
+                eur_usd_rate=Decimal("1.100000"),
+                gross_proceeds_usd=qty * Decimal("320.00"),
+                net_gain_usd=qty * Decimal("100.00"),
+                tax_usd=qty * Decimal("26.00"),
+            )
+            SaleLot.objects.create(
+                sale=s,
+                symbol="AAPL",
+                plan_type="ESPP",
+                date_acquired=date(2020, 1, 31),
+                qty_sold=qty,
+                cost_basis=Decimal("220.00"),
+                tax_status="Long Term",
+                gain_usd=qty * Decimal("100.00"),
+            )
+
+        response = client.get("/")
+        content = response.content.decode()
+        date_str = today.strftime("%d/%m/%Y")
+        assert content.count(f">{date_str}</h3>") == 1
+        assert "$320,00" in content
+        assert "/az." not in content
+        assert "5 azioni" in content
+
+
+@pytest.mark.django_db
+class TestSaleDeleteDateView:
+    def test_post_soft_deletes_all_sales_on_date_and_restores_lots(self, client):
+        from app import Lot, Sale, SaleLot
+
+        today = date.today()
+        lot1 = Lot.objects.create(
+            symbol="AAPL",
+            plan_type="ESPP",
+            date_acquired=date(2020, 1, 31),
+            sellable_qty=Decimal("1"),
+            cost_basis=Decimal("100.00"),
+        )
+        lot2 = Lot.objects.create(
+            symbol="AAPL",
+            plan_type="RSU",
+            date_acquired=date(2021, 10, 15),
+            sellable_qty=Decimal("0"),
+            cost_basis=Decimal("150.00"),
+        )
+        s1 = Sale.objects.create(
+            sale_date=today,
+            sale_price_usd=Decimal("300.00"),
+            eur_usd_rate=Decimal("1.100000"),
+            gross_proceeds_usd=Decimal("600.00"),
+            net_gain_usd=Decimal("400.00"),
+            tax_usd=Decimal("104.00"),
+        )
+        SaleLot.objects.create(
+            sale=s1,
+            original_lot_id=lot1.pk,
+            symbol="AAPL",
+            plan_type="ESPP",
+            date_acquired=date(2020, 1, 31),
+            qty_sold=Decimal("2"),
+            cost_basis=Decimal("100.00"),
+            tax_status="Long Term",
+            gain_usd=Decimal("400.00"),
+        )
+        s2 = Sale.objects.create(
+            sale_date=today,
+            sale_price_usd=Decimal("305.00"),
+            eur_usd_rate=Decimal("1.100000"),
+            gross_proceeds_usd=Decimal("915.00"),
+            net_gain_usd=Decimal("465.00"),
+            tax_usd=Decimal("120.90"),
+        )
+        SaleLot.objects.create(
+            sale=s2,
+            original_lot_id=lot2.pk,
+            symbol="AAPL",
+            plan_type="RSU",
+            date_acquired=date(2021, 10, 15),
+            qty_sold=Decimal("3"),
+            cost_basis=Decimal("150.00"),
+            tax_status="Long Term",
+            gain_usd=Decimal("465.00"),
+        )
+
+        response = client.post(f"/sell/delete-date/{today.isoformat()}/")
+        assert response.status_code == 200
+        assert response["HX-Redirect"] == "/"
+        s1.refresh_from_db()
+        s2.refresh_from_db()
+        assert s1.deleted_at is not None
+        assert s2.deleted_at is not None
+        lot1.refresh_from_db()
+        lot2.refresh_from_db()
+        assert lot1.sellable_qty == Decimal("3")
+        assert lot2.sellable_qty == Decimal("3")
+
+    def test_get_redirects_to_dashboard(self, client):
+        response = client.get(f"/sell/delete-date/{date.today().isoformat()}/")
+        assert response.status_code == 302
+        assert response["Location"] == "/"
+
+    def test_invalid_date_is_safe_noop(self, client):
+        response = client.post("/sell/delete-date/not-a-date/")
+        assert response.status_code == 200
+        assert response["HX-Redirect"] == "/"
+
 
 @pytest.mark.django_db
 class TestImportViewDeletedSales:
