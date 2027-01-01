@@ -11,6 +11,16 @@ from django.http import HttpRequest
 
 RELEASES: list[dict] = [
     {
+        "version": "2027.1",
+        "date": date(2027, 1, 1),
+        "notes": [
+            "App desktop nativa per macOS con icona dedicata, controllo automatico degli aggiornamenti e banner con le novità dopo ogni update.",
+            "Nuova veste grafica più pulita e leggibile: tema chiaro/scuro ad alto contrasto, layout adattivo per finestre affiancate, separatore delle migliaia italiano e badge di possesso più visibili.",
+            "Pagina Importa unificata in un'unica area drag-and-drop che riconosce automaticamente il file E*TRADE e mostra un'anteprima delle modifiche prima di confermare.",
+            "In Dashboard le vendite effettuate nella stessa data sono raggruppate in un'unica scheda riepilogativa (con dettaglio per lotto nel modale) e il caricamento iniziale è ora immediato.",
+        ],
+    },
+    {
         "version": "2026.3",
         "date": date(2026, 10, 13),
         "notes": [

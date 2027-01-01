@@ -1,8 +1,8 @@
 @import "tailwindcss";
-@plugin "daisyui" {
+@plugin "../.django_tailwind_cli/daisyui.mjs" {
   themes: finance-light --default, finance-dark --prefersdark;
 }
-@plugin "daisyui/theme" {
+@plugin "../.django_tailwind_cli/daisyui-theme.mjs" {
   name: "finance-light";
   default: true;
   color-scheme: light;
@@ -33,7 +33,7 @@
   --depth: 0;
   --noise: 0;
 }
-@plugin "daisyui/theme" {
+@plugin "../.django_tailwind_cli/daisyui-theme.mjs" {
   name: "finance-dark";
   prefersdark: true;
   color-scheme: dark;
@@ -66,6 +66,7 @@
 }
 
 @source "../templates";
+@source not "../.django_tailwind_cli/daisyui{,*}.mjs";
 
 body {
   @apply bg-base-200 text-base-content;

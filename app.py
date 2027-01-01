@@ -1206,7 +1206,7 @@ def _tax_year_options(current_year: int) -> list[int]:
     sale_years = Sale.objects.filter(deleted_at__isnull=True).values_list(
         "sale_date__year", flat=True
     )
-    relevant_years = {y for y in [*lot_years, *sale_years]}
+    relevant_years = {*[*lot_years, *sale_years]}
     earliest = min(relevant_years) if relevant_years else last_complete_year
     return list(range(earliest, current_year + 1))
 
