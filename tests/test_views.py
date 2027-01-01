@@ -1512,7 +1512,8 @@ class TestTasseView:
 
         from app import Lot
 
-        Lot.objects.create(**{**LOT_DEFAULTS, "date_acquired": date(2025, 6, 1)})
+        last_year = date.today().year - 1
+        Lot.objects.create(**{**LOT_DEFAULTS, "date_acquired": date(last_year, 6, 1)})
         response = client.get("/tasse/")
         assert response.status_code == 200
 
