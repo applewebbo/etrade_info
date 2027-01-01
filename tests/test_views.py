@@ -816,6 +816,197 @@ class TestImportViewDeletedSales:
 
 
 @pytest.mark.django_db
+class TestImportPreviewAndConfirm:
+    def _xlsx_bytes(self, sheet_name: str, data: dict, filename: str = "upload.xlsx"):
+        import io
+
+        buf = io.BytesIO()
+        with pd.ExcelWriter(buf, engine="openpyxl") as writer:
+            pd.DataFrame(data).to_excel(writer, sheet_name=sheet_name, index=False)
+        buf.seek(0)
+        buf.name = filename
+        return buf
+
+    def test_import_page_renders_unified_dropzone(self, client):
+        response = client.get("/import/")
+        assert response.status_code == 200
+        assert b"import-dropzone" in response.content
+        assert b"Seleziona file" in response.content
+        assert b'name="gl_xlsx"' not in response.content
+
+    def test_preview_get_redirects_to_import(self, client):
+        response = client.get("/import/preview/")
+        assert response.status_code == 302
+        assert response["Location"] == "/import/"
+
+    def test_preview_without_file_returns_error(self, client):
+        response = client.post("/import/preview/")
+        assert response.status_code == 200
+        assert b"Nessun file selezionato" in response.content
+
+    def test_preview_detects_sellable_xlsx(self, client):
+        from app import Lot
+
+        Lot.objects.create(
+            symbol="AAPL",
+            plan_type="ESPP",
+            date_acquired=date(2015, 1, 31),
+            sellable_qty=Decimal("10"),
+            cost_basis=Decimal("95.00"),
+            tax_status="Long Term",
+        )
+        buf = self._xlsx_bytes(
+            "Sellable",
+            {
+                "Record Type": ["Purchase", "Purchase"],
+                "Symbol": ["AAPL", "AAPL"],
+                "Plan Type": ["ESPP", "Rest. Stock"],
+                "Date Acquired": ["31-JAN-2015", "15-OCT-2021"],
+                "Grant Date": ["01-AUG-2014", "15-OCT-2020"],
+                "Sellable Qty.": [10.0, 5.0],
+                "Est. Cost Basis (per share):": [100.0, 150.0],
+                "Tax Status.1": ["Long Term", "Long Term"],
+            },
+            filename="ByStatus_expanded-1.xlsx",
+        )
+        response = client.post("/import/preview/", {"file": buf}, format="multipart")
+        assert response.status_code == 200
+        content = response.content.decode()
+        assert "Portfolio (Sellable)" in content
+        assert "ByStatus_expanded-1.xlsx" in content
+        assert 'name="import_token"' in content
+        assert 'value="sellable"' in content
+        assert "2 lotti" in content
+        assert "15 azioni" in content
+
+    def test_preview_detects_gains_losses_xlsx(self, client):
+        buf = self._xlsx_bytes(
+            "G&L_Expanded",
+            {
+                "Record Type": ["Sell"],
+                "Symbol": ["AAPL"],
+                "Plan Type": ["RS"],
+                "Quantity": [4],
+                "Date Acquired": ["10/15/2022"],
+                "Adjusted Cost Basis Per Share": [146.54],
+                "Date Sold": ["05/12/2024"],
+                "Total Proceeds": [1180.0],
+                "Capital Gains Status": ["Long"],
+                "Grant Date": ["09/26/2021"],
+                "Order Number": [102663927.0],
+            },
+            filename="G&L_Expanded-1.xlsx",
+        )
+        response = client.post("/import/preview/", {"file": buf}, format="multipart")
+        assert response.status_code == 200
+        content = response.content.decode()
+        assert "Vendite (Gains &amp; Losses)" in content
+        assert "G&amp;L_Expanded-1.xlsx" in content
+        assert 'name="import_token"' in content
+        assert 'value="gains_losses"' in content
+        assert 'value="2024" selected' in content
+        assert "1 ordine" in content
+
+    def test_preview_rejects_unsupported_xlsx(self, client):
+        buf = self._xlsx_bytes(
+            "ESPP",
+            {"Symbol": ["AAPL"], "Shares": [5]},
+            filename="ByBenefitType_expanded.xlsx",
+        )
+        response = client.post("/import/preview/", {"file": buf}, format="multipart")
+        assert response.status_code == 200
+        assert b"Formato non riconosciuto" in response.content
+        assert b'name="import_token"' not in response.content
+
+    def test_preview_rejects_corrupt_file(self, client):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        bad = SimpleUploadedFile("bad.xlsx", b"not-an-excel-file")
+        response = client.post("/import/preview/", {"file": bad}, format="multipart")
+        assert response.status_code == 200
+        assert b"Formato non riconosciuto" in response.content
+
+    def test_confirm_sellable_import_via_token(self, client):
+        import re
+
+        from app import Lot
+
+        buf = self._xlsx_bytes(
+            "Sellable",
+            {
+                "Record Type": ["Purchase"],
+                "Symbol": ["AAPL"],
+                "Plan Type": ["ESPP"],
+                "Date Acquired": ["31-JAN-2015"],
+                "Sellable Qty.": [8.0],
+                "Est. Cost Basis (per share):": [100.0],
+                "Tax Status.1": ["Long Term"],
+            },
+        )
+        preview = client.post("/import/preview/", {"file": buf}, format="multipart")
+        token = re.search(
+            r'name="import_token" value="([0-9a-f]{32})"', preview.content.decode()
+        ).group(1)
+        response = client.post(
+            "/import/",
+            {"import_token": token, "file_type": "sellable", "mode": "overwrite"},
+        )
+        assert response.status_code == 302
+        assert response["Location"] == "/"
+        assert Lot.objects.count() == 1
+
+    def test_confirm_gl_import_via_token(self, client, monkeypatch):
+        import re
+
+        import bdi_rates
+        from app import Sale
+
+        monkeypatch.setattr(
+            bdi_rates, "get_bdi_eur_usd_rate", lambda d, fetcher=None: Decimal("1.10")
+        )
+        buf = self._xlsx_bytes(
+            "G&L_Expanded",
+            {
+                "Record Type": ["Sell"],
+                "Symbol": ["AAPL"],
+                "Plan Type": ["RS"],
+                "Quantity": [2],
+                "Date Acquired": ["10/15/2022"],
+                "Adjusted Cost Basis Per Share": [146.54],
+                "Date Sold": ["05/12/2024"],
+                "Total Proceeds": [589.99],
+                "Capital Gains Status": ["Long"],
+                "Grant Date": ["09/26/2021"],
+                "Order Number": [102663927.0],
+            },
+        )
+        preview = client.post("/import/preview/", {"file": buf}, format="multipart")
+        token = re.search(
+            r'name="import_token" value="([0-9a-f]{32})"', preview.content.decode()
+        ).group(1)
+        response = client.post(
+            "/import/",
+            {
+                "import_token": token,
+                "file_type": "gains_losses",
+                "gl_mode": "overwrite",
+                "year": "2024",
+            },
+        )
+        assert response.status_code == 302
+        assert response["Location"] == "/tasse/?year=2024"
+        assert Sale.objects.count() == 1
+
+    def test_confirm_with_invalid_token_redirects_to_import(self, client):
+        response = client.post(
+            "/import/",
+            {"import_token": "badtoken", "file_type": "sellable", "mode": "overwrite"},
+        )
+        assert response.status_code == 302
+        assert response["Location"] == "/import/"
+
+
+@pytest.mark.django_db
 class TestSellViewEdgeCases:
     def test_get_redirects_to_simulate(self, client):
         response = client.get("/sell/")

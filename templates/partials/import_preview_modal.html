@@ -1,0 +1,129 @@
+{% load l10n %}
+<div class="modal modal-open" x-data="{ open: true }" x-show="open" @click.self="open = false; $el.remove()">
+  <div class="modal-box max-w-lg" @click.stop>
+    <div class="flex items-center justify-between gap-2 mb-4">
+      <div class="flex items-center gap-2 min-w-0">
+        {% if error %}
+        <strong class="text-lg">File non valido</strong>
+        {% elif file_type == "sellable" %}
+        <strong class="text-lg">Importa Portfolio</strong>
+        <span class="badge badge-sm badge-primary badge-soft font-semibold shrink-0">Portfolio (Sellable)</span>
+        {% else %}
+        <strong class="text-lg">Importa Vendite</strong>
+        <span class="badge badge-sm badge-secondary badge-soft font-semibold shrink-0">Vendite (Gains &amp; Losses)</span>
+        {% endif %}
+      </div>
+      <button type="button" class="btn btn-sm btn-circle btn-ghost shrink-0" @click="open = false; $el.closest('.modal').remove()" aria-label="Chiudi">✕</button>
+    </div>
+
+    {% if error %}
+    <div role="alert" class="alert alert-error alert-soft mb-4">
+      <span>{{ error }}</span>
+    </div>
+    <div class="flex justify-end">
+      <button type="button" class="btn btn-sm" @click="open = false; $el.closest('.modal').remove()">Chiudi</button>
+    </div>
+    {% else %}
+    <p class="text-xs text-base-content/60 mb-4 truncate">File: <strong>{{ filename }}</strong></p>
+
+    <div class="rounded-lg border border-base-300 bg-base-200/50 p-3.5 mb-4 text-sm">
+      {% if file_type == "sellable" %}
+      <div class="flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
+        <span><strong>{{ total_lots }} lotti</strong> ({{ total_qty|floatformat:"-3" }} azioni)</span>
+        <span class="text-base-content/70">ESPP: {{ espp_count }} · RSU: {{ rsu_count }}</span>
+      </div>
+      <p class="text-xs text-base-content/60 mt-1 tabular-nums">
+        In DB: {{ existing_count }} posizioni · Con <em>Aggiungi</em>: {{ new_lots }} nuovi, {{ cost_updated }} con costo aggiornato.
+      </p>
+      {% else %}
+      <div class="flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
+        <span><strong>{{ total_orders }} {% if total_orders == 1 %}ordine{% else %}ordini{% endif %}</strong> ({{ total_qty|floatformat:"-3" }} azioni) nel {{ gl_default_year|unlocalize }}</span>
+      </div>
+      <p class="text-xs text-base-content/60 mt-1 tabular-nums">
+        In DB per il {{ gl_default_year|unlocalize }}: {{ existing_orders }} ordini · Nuovi nel file: {{ new_orders }}.
+      </p>
+      {% endif %}
+    </div>
+
+    <form method="post" action="/import/" class="flex flex-col gap-4"
+          {% if file_type == "sellable" %}
+          x-data="{ mode: 'overwrite' }"
+          {% else %}
+          x-data="{ mode: 'overwrite', year: {{ gl_default_year|unlocalize }}, updatePortfolio: true }"
+          {% endif %}>
+      {% csrf_token %}
+      <input type="hidden" name="import_token" value="{{ import_token }}" />
+      <input type="hidden" name="file_type" value="{{ file_type }}" />
+
+      {% if file_type == "sellable" %}
+      <div>
+        <div class="flex flex-wrap gap-4">
+          <label class="flex items-center gap-1.5 text-sm">
+            <input type="radio" name="mode" value="overwrite" x-model="mode" checked class="radio radio-sm radio-primary" />
+            Sovrascrivi
+          </label>
+          <label class="flex items-center gap-1.5 text-sm">
+            <input type="radio" name="mode" value="incremental" x-model="mode" class="radio radio-sm radio-primary" />
+            Aggiungi
+          </label>
+          <label class="flex items-center gap-1.5 text-sm">
+            <input type="radio" name="mode" value="update_grant" x-model="mode" class="radio radio-sm radio-primary" />
+            Assegnazioni
+          </label>
+        </div>
+        <p class="text-xs text-base-content/60 mt-1.5">
+          <span x-show="mode === 'overwrite'">Elimina tutte le posizioni esistenti e importa il file.</span>
+          <span x-show="mode === 'incremental'">Aggiunge solo le posizioni non ancora presenti.</span>
+          <span x-show="mode === 'update_grant'">Compila la data di assegnazione sulle posizioni esistenti e vendute, senza toccare altri dati.</span>
+        </p>
+      </div>
+      {% else %}
+      <div>
+        <div class="flex flex-wrap gap-4">
+          <label class="flex items-center gap-1.5 text-sm">
+            <input type="radio" name="gl_mode" value="overwrite" x-model="mode" checked class="radio radio-sm radio-secondary" />
+            Sovrascrivi
+          </label>
+          <label class="flex items-center gap-1.5 text-sm">
+            <input type="radio" name="gl_mode" value="incremental" x-model="mode" class="radio radio-sm radio-secondary" />
+            Aggiungi
+          </label>
+        </div>
+        <p class="text-xs text-base-content/60 mt-1.5">
+          <span x-show="mode === 'overwrite'">Sostituisce le vendite già importate per l'anno selezionato.</span>
+          <span x-show="mode === 'incremental'">Aggiunge solo gli ordini non ancora registrati.</span>
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <label for="preview-gl-year" class="text-sm font-medium">Anno fiscale</label>
+        <select id="preview-gl-year" name="year" x-model.number="year" class="select select-sm w-auto">
+          {% for y in gl_years %}
+          <option value="{{ y|unlocalize }}" {% if y == gl_default_year %}selected{% endif %}>{{ y|unlocalize }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label class="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="update_portfolio" x-model="updatePortfolio" :disabled="year !== {{ current_year|unlocalize }}" class="checkbox checkbox-sm checkbox-secondary" />
+          Aggiorna anche il portfolio
+        </label>
+        <p class="text-xs text-base-content/60 mt-1" x-show="year === {{ current_year|unlocalize }}">
+          <span x-show="updatePortfolio">Le vendite importate riducono anche le quantità vendibili nel portfolio (Dashboard).</span>
+          <span x-show="!updatePortfolio">L'import aggiorna solo il Quadro RT (dati fiscali): il portfolio resta invariato.</span>
+        </p>
+        <p class="text-xs text-base-content/60 mt-1" x-show="year !== {{ current_year|unlocalize }}">
+          Gli import di anni passati non modificano mai il portfolio, indipendentemente da questa opzione.
+        </p>
+      </div>
+      {% endif %}
+
+      <div class="flex justify-end gap-2 mt-2">
+        <button type="button" class="btn btn-sm btn-ghost" @click="open = false; $el.closest('.modal').remove()">Annulla</button>
+        <button type="submit" class="btn btn-sm {% if file_type == 'sellable' %}btn-primary{% else %}btn-secondary{% endif %}">Conferma import</button>
+      </div>
+    </form>
+    {% endif %}
+  </div>
+</div>

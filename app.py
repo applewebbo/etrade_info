@@ -1,5 +1,8 @@
 import json
 import os
+import re
+import tempfile
+import uuid
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -752,39 +755,219 @@ def _save_upload_to_tmp(f) -> str:
         return tmp.name
 
 
+_SELLABLE_COLS = {
+    "Record Type",
+    "Symbol",
+    "Plan Type",
+    "Date Acquired",
+    "Sellable Qty.",
+    "Est. Cost Basis (per share):",
+}
+_GL_COLS = {
+    "Record Type",
+    "Order Number",
+    "Date Sold",
+    "Quantity",
+    "Total Proceeds",
+    "Adjusted Cost Basis Per Share",
+    "Capital Gains Status",
+}
+_IMPORT_ERROR_MSG = (
+    "Formato non riconosciuto: carica un file E*TRADE 'Sellable' o 'Gains & Losses'."
+)
+
+
+def _detect_and_parse_xlsx(file_path: str | Path) -> tuple[str, list[dict]]:
+    import openpyxl
+
+    from gl_parser import parse_gains_losses_xlsx
+    from xlsx_parser import parse_sellable_xlsx
+
+    try:
+        wb = openpyxl.load_workbook(str(file_path), read_only=True, data_only=True)
+    except Exception as exc:
+        raise ValueError(_IMPORT_ERROR_MSG) from exc
+
+    try:
+        sheets = set(wb.sheetnames)
+        if "Sellable" in sheets:
+            headers = set(
+                next(wb["Sellable"].iter_rows(min_row=1, max_row=1, values_only=True), ())
+            )
+            if _SELLABLE_COLS.issubset(headers):
+                return "sellable", parse_sellable_xlsx(file_path)
+        if "G&L_Expanded" in sheets:
+            headers = set(
+                next(wb["G&L_Expanded"].iter_rows(min_row=1, max_row=1, values_only=True), ())
+            )
+            if _GL_COLS.issubset(headers):
+                return "gains_losses", parse_gains_losses_xlsx(file_path)
+    finally:
+        wb.close()
+
+    raise ValueError(_IMPORT_ERROR_MSG)
+
+
+def _preview_import_context(file_type: str, parsed: list[dict], filename: str, token: str) -> dict:
+    ctx = {
+        "file_type": file_type,
+        "filename": filename,
+        "import_token": token,
+        "current_year": timezone.localdate().year,
+    }
+    if file_type == "sellable":
+        new_lots = 0
+        cost_updated = 0
+        for data in parsed:
+            matches = list(
+                Lot.objects.filter(
+                    symbol=data["symbol"],
+                    plan_type=data["plan_type"],
+                    date_acquired=data["date_acquired"],
+                )
+            )
+            if not matches:
+                new_lots += 1
+            elif len(matches) == 1 and matches[0].cost_basis != data["cost_basis"]:
+                cost_updated += 1
+        ctx.update(
+            {
+                "total_lots": len(parsed),
+                "total_qty": sum((d["sellable_qty"] for d in parsed), Decimal("0")),
+                "espp_count": sum(1 for d in parsed if d["plan_type"] == Lot.ESPP),
+                "rsu_count": sum(1 for d in parsed if d["plan_type"] == Lot.RSU),
+                "existing_count": Lot.objects.count(),
+                "new_lots": new_lots,
+                "cost_updated": cost_updated,
+            }
+        )
+        return ctx
+
+    gl_years = _gl_year_options()
+    detected_years = sorted({o["sale_date"].year for o in parsed}, reverse=True)
+    default_year = (
+        detected_years[0]
+        if detected_years and detected_years[0] in gl_years
+        else _gl_default_year()
+    )
+    orders_in_year = [o for o in parsed if o["sale_date"].year == default_year]
+    existing_orders = set(
+        Sale.objects.filter(order_number__isnull=False).values_list("order_number", flat=True)
+    )
+    ctx.update(
+        {
+            "gl_years": gl_years,
+            "gl_default_year": default_year,
+            "total_orders": len(orders_in_year),
+            "total_qty": sum(
+                (t["qty"] for o in orders_in_year for t in o["tranches"]), Decimal("0")
+            ),
+            "existing_orders": Sale.objects.filter(
+                sale_date__year=default_year, order_number__isnull=False, deleted_at__isnull=True
+            ).count(),
+            "new_orders": sum(
+                1 for o in orders_in_year if o["order_number"] not in existing_orders
+            ),
+        }
+    )
+    return ctx
+
+
+def _import_token_path(token: str) -> Path | None:
+    if not re.fullmatch(r"[0-9a-f]{32}", token or ""):
+        return None
+    path = Path(tempfile.gettempdir()) / f"etrade_import_{token}.xlsx"
+    return path if path.exists() else None
+
+
+def _run_sellable_import(file_path: str | Path, mode: str) -> str:
+    from xlsx_parser import parse_sellable_xlsx
+
+    import_lots(parse_sellable_xlsx(file_path), mode=mode)
+    return "/"
+
+
+def _run_gl_import(file_path: str | Path, post_data) -> str:
+    from gl_parser import parse_gains_losses_xlsx
+
+    mode = post_data.get("gl_mode", "overwrite")
+    year = _parse_tax_year(post_data.get("year"), _gl_year_options(), _gl_default_year())
+    update_portfolio = post_data.get("update_portfolio") == "on"
+    unmatched = []
+    import_gains_losses(
+        parse_gains_losses_xlsx(file_path),
+        mode=mode,
+        year=year,
+        update_portfolio=update_portfolio,
+        unmatched_warnings=unmatched,
+    )
+    redirect_url = f"/tasse/?year={year}"
+    if unmatched:
+        redirect_url += f"&unmatched={len(unmatched)}"
+    return redirect_url
+
+
+@app.route("/import/preview/")
+def import_preview_view(request):
+    from django.shortcuts import redirect, render
+
+    if request.method != "POST":
+        return redirect("/import/")
+
+    uploaded = request.FILES.get("file")
+    if not uploaded:
+        return render(
+            request,
+            "partials/import_preview_modal.html",
+            {"error": "Nessun file selezionato."},
+        )
+
+    token = uuid.uuid4().hex
+    tmp_path = Path(tempfile.gettempdir()) / f"etrade_import_{token}.xlsx"
+    with open(tmp_path, "wb") as dst:
+        for chunk in uploaded.chunks():
+            dst.write(chunk)
+
+    try:
+        file_type, parsed = _detect_and_parse_xlsx(tmp_path)
+    except ValueError as exc:
+        tmp_path.unlink(missing_ok=True)
+        return render(
+            request,
+            "partials/import_preview_modal.html",
+            {"error": str(exc), "filename": uploaded.name},
+        )
+
+    ctx = _preview_import_context(file_type, parsed, uploaded.name, token)
+    return render(request, "partials/import_preview_modal.html", ctx)
+
+
 @app.route("/import/")
 def import_view(request):
     from django.shortcuts import redirect, render
 
+    if request.method == "POST" and request.POST.get("import_token"):
+        tmp_path = _import_token_path(request.POST["import_token"])
+        if not tmp_path:
+            return redirect("/import/")
+        file_type = request.POST.get("file_type")
+        try:
+            if file_type == "sellable":
+                return redirect(
+                    _run_sellable_import(tmp_path, request.POST.get("mode", "overwrite"))
+                )
+            if file_type == "gains_losses":
+                return redirect(_run_gl_import(tmp_path, request.POST))
+        finally:
+            tmp_path.unlink(missing_ok=True)
+
     if request.method == "POST" and request.FILES.get("xlsx"):
-        from xlsx_parser import parse_sellable_xlsx
-
         tmp_path = _save_upload_to_tmp(request.FILES["xlsx"])
-        mode = request.POST.get("mode", "overwrite")
-        import_lots(parse_sellable_xlsx(tmp_path), mode=mode)
-
-        return redirect("/")
+        return redirect(_run_sellable_import(tmp_path, request.POST.get("mode", "overwrite")))
 
     if request.method == "POST" and request.FILES.get("gl_xlsx"):
-        from gl_parser import parse_gains_losses_xlsx
-
         tmp_path = _save_upload_to_tmp(request.FILES["gl_xlsx"])
-        mode = request.POST.get("gl_mode", "overwrite")
-        year = _parse_tax_year(request.POST.get("year"), _gl_year_options(), _gl_default_year())
-        update_portfolio = request.POST.get("update_portfolio") == "on"
-        unmatched = []
-        import_gains_losses(
-            parse_gains_losses_xlsx(tmp_path),
-            mode=mode,
-            year=year,
-            update_portfolio=update_portfolio,
-            unmatched_warnings=unmatched,
-        )
-
-        redirect_url = f"/tasse/?year={year}"
-        if unmatched:
-            redirect_url += f"&unmatched={len(unmatched)}"
-        return redirect(redirect_url)
+        return redirect(_run_gl_import(tmp_path, request.POST))
 
     return render(
         request,
