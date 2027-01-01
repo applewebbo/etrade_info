@@ -1571,7 +1571,7 @@ class TestTasseYearSelector:
         response = client.get("/tasse/")
         assert response.status_code == 200
         assert b"<select" in response.content
-        assert b"2026" in response.content
+        assert str(date.today().year).encode() in response.content
 
     def test_multiple_years_shows_selector_with_all_options(self, client, mock_ivafe_data):
         from app import Lot
@@ -1614,7 +1614,7 @@ class TestTasseInProgressYearPreview:
         from app import Lot
 
         Lot.objects.create(**{**LOT_DEFAULTS, "date_acquired": date(2020, 1, 1)})
-        response = client.get("/tasse/", {"year": 2026})
+        response = client.get("/tasse/", {"year": date.today().year})
         assert response.status_code == 200
         assert b"200,00" in response.content  # live AAPL price from mock_prices
 
@@ -1622,7 +1622,7 @@ class TestTasseInProgressYearPreview:
         from app import Lot
 
         Lot.objects.create(**{**LOT_DEFAULTS, "date_acquired": date(2020, 1, 1)})
-        response = client.get("/tasse/", {"year": 2026})
+        response = client.get("/tasse/", {"year": date.today().year})
         assert response.status_code == 200
         assert b"provvisori" in response.content.lower()
 
@@ -1645,7 +1645,7 @@ class TestTasseInProgressYearPreview:
         # 1.25 USD/EUR must become 0.8 EUR/USD, not be used as-is.
         monkeypatch.setattr(prices, "get_eur_usd_rate", lambda: Decimal("1.25000"))
         Lot.objects.create(**{**LOT_DEFAULTS, "date_acquired": date(2020, 1, 1)})
-        response = client.get("/tasse/", {"year": 2026})
+        response = client.get("/tasse/", {"year": date.today().year})
         assert response.status_code == 200
         assert b"0,8000" in response.content
 
